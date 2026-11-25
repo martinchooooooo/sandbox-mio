@@ -20,6 +20,10 @@ use crate::paths::{binaries_dir, root_dir};
 pub(crate) const MUTAGEN_VERSION: &str = "v0.18.1";
 /// SHA-256 of `mutagen_windows_amd64_<MUTAGEN_VERSION>.zip`, from the release's published `SHA256SUMS`.
 const MUTAGEN_SHA256: &str = "76f8223d5e6b607efdd9516473669ae5492e4f142887352d59bc6934d1f07a2d";
+/// SHA-256 of `mutagen_linux_amd64_<MUTAGEN_VERSION>.tar.gz`, from the same `SHA256SUMS`.
+const MUTAGEN_LINUX_AMD64_SHA256: &str = "7735286c778cc438418209f24d03a64f3a0151c8065ef0fe079cfaf093af6f8f";
+/// SHA-256 of `mutagen_linux_arm64_<MUTAGEN_VERSION>.tar.gz`, from the same `SHA256SUMS`.
+const MUTAGEN_LINUX_ARM64_SHA256: &str = "bcba735aebf8cbc11da9b3742118a665599ac697fa06bc5751cac8dcd540db8a";
 
 /// llama.cpp release whose prebuilt Windows Vulkan binaries are staged as the bundled inference
 /// engine (`src-tauri/binaries/llama`). Pinned so every checkout stages the same `llama-server`.
@@ -187,26 +191,40 @@ fn install_file(from: &Path, to: &Path) {
     fs::rename(&partial, to).unwrap();
 }
 
-/// Stages the three bundled binaries into `src-tauri/binaries` (each a no-op once present).
+/// Stages the bundled binaries into `src-tauri/binaries` (each a no-op once present). Off Windows only
+/// Mutagen is bundled: the app runs the system `podman`, and `tauri.linux.conf.json` drops the llama.cpp
+/// and Podman resources, so a Linux build has no local inference engine yet.
 pub(crate) fn fetch_bundled_binaries() {
     fetch_mutagen();
-    fetch_llama();
-    fetch_podman();
+    if cfg!(windows) {
+        fetch_llama();
+        fetch_podman();
+    }
 }
 
 pub(crate) fn fetch_mutagen() {
-    if !cfg!(windows) {
-        todo!("Mutagen sidecar fetch is implemented for Windows only");
-    }
-    let triple = format!("{}-pc-windows-msvc", env::consts::ARCH);
-    let dest = binaries_dir().join(format!("mutagen-{triple}.exe"));
+    // Tauri's `externalBin` resolves `binaries/mutagen` by appending the target triple (and `.exe`).
+    let (triple, exe, os) = if cfg!(windows) {
+        (format!("{}-pc-windows-msvc", env::consts::ARCH), ".exe", "windows")
+    } else if cfg!(target_os = "linux") {
+        (format!("{}-unknown-linux-gnu", env::consts::ARCH), "", "linux")
+    } else {
+        todo!("Mutagen sidecar fetch is implemented for Windows and Linux only");
+    };
+    let mutagen_arch = match env::consts::ARCH {
+        "x86_64" => "amd64",
+        "aarch64" => "arm64",
+        other => panic!("unsupported arch for the Mutagen release: {}", other),
+    };
+    let dest = binaries_dir().join(format!("mutagen-{triple}{exe}"));
     let agents_dest = binaries_dir().join("mutagen-agents.tar.gz");
     if already_staged("mutagen", MUTAGEN_VERSION, dest.exists() && agents_dest.exists(), "Mutagen sidecar", &dest) {
         return;
     }
     fs::create_dir_all(binaries_dir()).unwrap();
 
-    let asset = format!("mutagen_windows_amd64_{MUTAGEN_VERSION}.zip");
+    let archive_ext = if cfg!(windows) { "zip" } else { "tar.gz" };
+    let asset = format!("mutagen_{os}_{mutagen_arch}_{MUTAGEN_VERSION}.{archive_ext}");
     let url = format!(
         "https://github.com/mutagen-io/mutagen/releases/download/{MUTAGEN_VERSION}/{asset}"
     );
@@ -218,17 +236,24 @@ pub(crate) fn fetch_mutagen() {
     let zip_arg = zip.to_string_lossy();
     let extract_arg = extract.to_string_lossy();
     println!("Downloading Mutagen {MUTAGEN_VERSION} for {triple}...");
-    download_verified(&url, &zip, MUTAGEN_SHA256);
-    run(root_dir(), &windows_tar(), &["-xf", &zip_arg, "-C", &extract_arg]);
+    let sha256 = match (os, mutagen_arch) {
+        ("windows", "amd64") => MUTAGEN_SHA256,
+        ("linux", "amd64") => MUTAGEN_LINUX_AMD64_SHA256,
+        ("linux", "arm64") => MUTAGEN_LINUX_ARM64_SHA256,
+        _ => panic!("no pinned SHA-256 for the Mutagen {os}/{mutagen_arch} archive"),
+    };
+    download_verified(&url, &zip, sha256);
+    let tar = if cfg!(windows) { windows_tar() } else { "tar".into() };
+    run(root_dir(), &tar, &["-xf", &zip_arg, "-C", &extract_arg]);
 
-    // The archive holds `mutagen.exe` plus `mutagen-agents.tar.gz`. Mutagen does not embed remote
+    // The archive holds `mutagen[.exe]` plus `mutagen-agents.tar.gz`. Mutagen does not embed remote
     // agents in the exe (it's a 13 MB binary; the agents tarball alone is ~90 MB) — it looks for
     // the tarball next to its own exe at runtime, so both files must ship together.
-    let produced = extract.join("mutagen.exe");
+    let produced = extract.join(format!("mutagen{exe}"));
     let produced_agents = extract.join("mutagen-agents.tar.gz");
     assert!(
         produced.exists(),
-        "expected mutagen.exe in extracted archive at {}",
+        "expected mutagen{exe} in extracted archive at {}",
         produced.display()
     );
     assert!(

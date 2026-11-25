@@ -23,12 +23,16 @@ pub(crate) fn run_e2e_suite(suite: &str) {
     // wdio.conf.ts and run-identity.ts paths. A per-worktree temp dir keeps the caches apart.
     let tmp = e2e_dir().join(".tmp");
     fs::create_dir_all(&tmp).unwrap();
-    run_env(
-        e2e_dir(),
-        "pnpm",
-        &["run", &format!("test:{}", suite)],
-        &[("TEMP", tmp.as_os_str()), ("TMP", tmp.as_os_str())],
-    );
+    let script = format!("test:{}", suite);
+    let envs = [("TEMP", tmp.as_os_str()), ("TMP", tmp.as_os_str())];
+    // A headless Linux host (a CI runner) has no display for the app's GTK window, so give it a virtual one.
+    let headless = cfg!(target_os = "linux") && env::var_os("DISPLAY").is_none() && env::var_os("WAYLAND_DISPLAY").is_none();
+    if headless {
+        println!("[e2e] no display; running the suite under xvfb-run");
+        run_env(e2e_dir(), "xvfb-run", &["-a", "pnpm", "run", &script], &envs);
+    } else {
+        run_env(e2e_dir(), "pnpm", &["run", &script], &envs);
+    }
 }
 
 pub(crate) fn setup_e2e() {
@@ -46,9 +50,21 @@ pub(crate) fn setup_e2e() {
         );
         fs::create_dir_all(tools_dir()).unwrap();
         run(tools_dir(), "msedgedriver-tool.exe", &[]);
+    } else if cfg!(target_os = "linux") {
+        // tauri-driver fronts WebKitWebDriver, the system package that matches the installed WebKitGTK.
+        assert!(
+            on_path("WebKitWebDriver"),
+            "WebKitWebDriver not found on PATH; install it (Debian/Ubuntu: `apt install webkit2gtk-driver`)"
+        );
+        run(root_dir(), "cargo", &["install", "tauri-driver", "--locked"]);
     } else {
-        todo!()
+        todo!("e2e setup is implemented for Windows and Linux only")
     }
+}
+
+/// Whether an executable named `name` sits in a PATH directory.
+fn on_path(name: &str) -> bool {
+    env::split_paths(&env::var_os("PATH").unwrap_or_default()).any(|d| d.join(name).is_file())
 }
 
 /// Runs before every `e2e` tier: re-stages `tools/msedgedriver.exe` whenever its major version
