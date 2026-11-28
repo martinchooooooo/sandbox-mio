@@ -5,7 +5,7 @@ feature: settings-ux
 ---
 # Settings UX: Build Plan
 
-This document is the build plan for reworking the Settings page (`src/routes/settings/+page.svelte`) to match the Models page ([local-models-ux](../local-models-ux/02_dev.md)), the Manage dashboard ([workspace-ux](../workspace-ux/02_dev.md)) and the onboarding. The work is frontend-only: no Tauri command, Rust code, settings field, host path, host port or environment variable is added. Status: planned.
+This document is the build plan for reworking the Settings page (`src/routes/settings/+page.svelte`) to match the Models page ([local-models-ux](../local-models-ux/02_dev.md)), the Manage dashboard ([workspace-ux](../workspace-ux/02_dev.md)) and the onboarding. The work is frontend-only: no Tauri command, Rust code, settings field, host path, host port or environment variable is added. Status: in progress.
 
 ## Problems With the Current Page
 
@@ -53,7 +53,7 @@ Every setting saves the moment it changes; the page has no Save button. After a 
 | e2e hooks | Every existing `data-*` hook survives: `data-active-engine`, `data-engine`, `data-saved`, `data-advanced-section="tuning"`, `data-reset-podman-machine`, `data-reset-podman-machine-done`, `data-restart-onboarding-delete-sandbox`, `data-settings-restart-onboarding`, `data-resource-usage`, `data-resource-usage-empty`, `data-copy-report`, `data-usage-row`. `data-save` is removed along with the button. New hooks: `data-theme-choice={mode}`, `data-locale-choice={locale}`, `data-reset-podman-machine-confirm` on the dialog's confirm button. |
 | Parallel-worktree constraints | None apply: no new path, port, host-global resource or harness variable. |
 
-## Phase A: Copy Module and Save Helper
+## Implemented: Phase A: Copy Module and Save Helper
 
 - `src/lib/settings/copy.ts` (new): every new visible string from the tables above, as functions or getters so locale changes re-render. `TODO(i18n)` header in the style of `src/lib/agent-chat/anatomy-copy.ts`. Language display names are a `Record<Locale, string>` of endonyms. They are not translated.
 - `src/lib/settings/settings.svelte.ts` (new): `updateSettings(patch: Partial<AppSettings>)`, which re-reads, merges and writes. The `loaded` comment from the current page moves here.
