@@ -67,11 +67,11 @@ Every setting saves the moment it changes; the page has no Save button. After a 
 - Read `docs/architecture/workspace-ui.md` and the Motion section of `src/AGENTS.md`: `stagger` on the column, no nested movement inside cards.
 - Verification: `pnpm check`.
 
-## Phase C: e2e Page Object and Light Specs
+## Implemented: Phase C: e2e Page Object and Light Specs
 
 - `e2e/test/pageobjects/settings.page.ts`: `save()` no longer clicks a button. It waits for `[data-saved]` after the preceding change. `selectEngine()` no longer needs to expand the tuning disclosure, but `stepTitles()` still does. `resetPodmanMachine()` clicks the reset button, then `[data-reset-podman-machine-confirm]`. `restartOnboarding()` no longer expands a troubleshooting disclosure. Update the page object's comments to match.
 - `e2e/test/specs/light/local-llm-ui.spec.ts` and `e2e/test/specs/light/settings-debugging-ui.spec.ts`: adjust only where the page object's contract changed.
-- Add one light assertion: choosing a theme sets `data-theme-choice` as selected, and choosing a locale changes `document.documentElement.lang`. Restore the original locale afterwards.
+- Add one light assertion: choosing a theme sets `data-theme-choice` as selected, and choosing a locale marks that language's button as selected after the reload. Restore the original theme and locale afterwards.
 - Verification: `cargo xtask e2e light` for the settings, local-llm and sidebar-navigation specs, then the whole light tier.
 
 ## Phase D: Paraglide (after user approval)
@@ -85,5 +85,6 @@ Every setting saves the moment it changes; the page has no Save button. After a 
 |---|---|---|
 | Saving the engine wipes `onboardingCompleted` or `chatLearningMode` | `set_settings` replaces the whole file | Always merge onto a fresh `getSettings()` result in `updateSettings()` |
 | GPU-layer field saves half-typed values | Writing on `input` instead of `change` | Bind the write to `onchange` |
+| An e2e spec asserts `document.documentElement.lang` after a language switch and finds a stale value | `%lang%` in `src/app.html` is filled only by the server hook, which the static build never runs | Assert the selected `data-locale-choice` button instead |
 | Language buttons render in the wrong language after a switch | Paraglide's `setLocale()` reloads the page by default | Expected. Do not add state that must survive the switch. |
 | An e2e spec cannot find the engine buttons | They used to sit inside the tuning disclosure | The engine cards are visible now. Only `stepTitles()` and the tuning fields need the disclosure expanded. |

@@ -12,4 +12,4 @@ Rework the Settings page into the plain-language, card-based style of the redesi
 
 ## Status note
 
-In progress per [02_dev.md](02_dev.md): the copy module, save helper and page rework (Phases A and B) are implemented; the e2e updates and Paraglide move follow. Frontend-only: no new Tauri command, Rust change or host-global state.
+In progress per [02_dev.md](02_dev.md): the copy module and save helper (Phase A), the page rework (Phase B) and the e2e updates (Phase C) are implemented; the Paraglide move (Phase D) waits for approval of the running page. Frontend-only: no new Tauri command, Rust change or host-global state.
