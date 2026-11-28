@@ -5,6 +5,10 @@ Records feature status changes only: creation (`Create`), reaching `implemented`
 history with at most one `Create` and one `Implement` entry per feature, so seeded dates are
 approximate. New entries go on top.
 
+## 2026-11-28
+
+* **Create** [settings-ux](settings-ux/index.md): planned; the Settings page becomes plain-language titled cards (look and language, engine, resource usage, "Something not working?") that save on change, with technical controls under "For those who know" and a confirmation before the machine reset that deletes every sandbox
+
 ## 2026-11-26
 
 * **Implement** [namespaced-ssh-alias](namespaced-ssh-alias/index.md): every sandbox's SSH alias is `<name>.mio`, so it cannot shadow a real host; the `Host`-clash guard is removed, the dot ban stays because Mutagen session names reject dots, and sandboxes created before the change are not migrated

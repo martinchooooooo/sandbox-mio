@@ -13,6 +13,7 @@
 
 ## planned
 
+* [settings-ux](settings-ux/index.md) - Rework the Settings page into the plain-language, card-based style of the redesigned dashboard, Models page and onboarding, so a non-technical user can understand and change every setting it shows.
 * [tailscale-access](tailscale-access/index.md) - Join deployed sandboxes to the user's tailnet so their web services are reachable from other devices.
 
 ## idea
