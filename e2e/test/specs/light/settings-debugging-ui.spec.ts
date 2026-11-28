@@ -6,6 +6,15 @@ import { COMMAND, UI_SETTLE } from "../../../lib/timeouts.js";
 
 const FIRST_SANDBOX = "hello-world";
 
+/** Runs one cleanup step, logging rather than throwing so the steps after it still run. */
+async function restore(what: string, step: () => Promise<void>): Promise<void> {
+  try {
+    await step();
+  } catch (e) {
+    console.warn(`[settings-debugging-ui] restoring the ${what} failed:`, e);
+  }
+}
+
 async function sandboxNames(): Promise<string[]> {
   return (await invokeCmd<{ name: string }[]>("list_sandboxes")).map((p) => p.name);
 }
@@ -31,8 +40,9 @@ describe("Settings — troubleshooting and appearance (no backend task)", functi
   it("marks the chosen theme and the chosen language as selected", async () => {
     await SettingsPage.goHome();
     await SettingsPage.open();
-    const originalTheme = (await SettingsPage.selectedTheme()) as ThemeChoice;
-    const originalLocale = (await SettingsPage.selectedLocale()) as string;
+    const originalTheme = (await SettingsPage.selectedTheme()) as ThemeChoice | null;
+    const originalLocale = await SettingsPage.selectedLocale();
+    assert(originalTheme, "No theme choice is marked selected on a fresh Settings visit.");
     assert(originalLocale, "No language choice is marked selected on a fresh Settings visit.");
     try {
       const nextTheme: ThemeChoice = originalTheme === "dark" ? "light" : "dark";
@@ -43,8 +53,12 @@ describe("Settings — troubleshooting and appearance (no backend task)", functi
       await SettingsPage.chooseLocale(nextLocale);
       assert.strictEqual(await SettingsPage.selectedLocale(), nextLocale, `Language choice "${nextLocale}" was not marked selected.`);
     } finally {
-      if (originalTheme) await SettingsPage.chooseTheme(originalTheme);
-      if ((await SettingsPage.selectedLocale()) !== originalLocale) await SettingsPage.chooseLocale(originalLocale);
+      // Each restore runs on its own, so a failed theme restore cannot leave later specs in German.
+      // The locale goes first: its reload can land mid-way through any other step.
+      await restore("language", async () => {
+        if ((await SettingsPage.selectedLocale()) !== originalLocale) await SettingsPage.chooseLocale(originalLocale);
+      });
+      await restore("theme", () => SettingsPage.chooseTheme(originalTheme));
     }
   });
 

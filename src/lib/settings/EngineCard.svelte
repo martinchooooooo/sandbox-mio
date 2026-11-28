@@ -48,31 +48,48 @@
     const install = createActionRunner();
 
     let engine = $state<EngineKind>("llama");
-    let gpuLayers = $state("");
-    let ctxSize = $state("");
-    let specs = $state<MachineSpecs | null>(null);
+    // `bind:value` on a number input yields a number, or null when the field is empty.
+    let gpuLayers = $state<number | null>(null);
+    let ctxSize = $state<number | null>(null);
+    // `undefined` while the first probe runs, `null` when probing failed.
+    let specs = $state<MachineSpecs | null | undefined>(undefined);
     let steps = $state<SetupStep[]>([]);
     let installLog = $state<string[]>([]);
 
     async function loadSteps(forEngine: EngineKind) {
+        let next: SetupStep[];
         try {
-            steps = await inferenceSetupSteps(forEngine);
+            next = await inferenceSetupSteps(forEngine);
         } catch {
-            steps = [];
+            next = [];
         }
+        // A quicker answer for a later click must not be overwritten by this one.
+        if (engine === forEngine) steps = next;
     }
 
     async function selectEngine(next: EngineKind) {
         const previous = engine;
         engine = next;
         if (!(await engineSaver.save({ inferenceEngine: next }))) {
-            engine = previous;
+            if (engine === next) engine = previous;
             return;
         }
         await loadSteps(next);
     }
 
-    const toNumberOrNull = (text: string) => (text.trim() === "" ? null : Number(text));
+    const U32_MAX = 4294967295;
+
+    /** Writes a tuning field on `change`; an empty field means "let the engine decide" and writes null. */
+    function saveTuning(e: Event & { currentTarget: HTMLInputElement }, field: "llamaGpuLayers" | "llamaCtxSize") {
+        const value = field === "llamaGpuLayers" ? gpuLayers : ctxSize;
+        // Text the browser cannot parse as a number also reads back as an empty field.
+        const valid = !e.currentTarget.validity.badInput && (value === null || (Number.isInteger(value) && value >= 0 && value <= U32_MAX));
+        if (!valid) {
+            tuningSaver.reject(ENGINE.invalidNumber);
+            return;
+        }
+        tuningSaver.save(field === "llamaGpuLayers" ? { llamaGpuLayers: value } : { llamaCtxSize: value });
+    }
 
     async function installFoundry() {
         installLog = [];
@@ -83,11 +100,11 @@
             };
             await installFoundryLocal(channel);
         });
-        // Re-probe so the install button gives way to "Installed".
+        // Re-probe so the install button gives way to "Installed"; a failed probe keeps the last answer.
         try {
             specs = await detectMachineSpecs();
         } catch {
-            specs = null;
+            specs ??= null;
         }
     }
 
@@ -95,8 +112,8 @@
         try {
             const s = await getSettings();
             engine = s.inferenceEngine;
-            gpuLayers = s.llamaGpuLayers === null ? "" : String(s.llamaGpuLayers);
-            ctxSize = s.llamaCtxSize === null ? "" : String(s.llamaCtxSize);
+            gpuLayers = s.llamaGpuLayers;
+            ctxSize = s.llamaCtxSize;
         } catch {
             // Keep the defaults; the first write re-reads the file anyway.
         }
@@ -143,7 +160,7 @@
                             data-selected={selected}
                             aria-pressed={selected}
                             onclick={() => selectEngine(choice.id)}
-                            class="hover:bg-muted/50 flex w-full cursor-pointer flex-col items-start gap-3 rounded-md p-4 text-left transition-colors focus-visible:outline-hidden"
+                            class="hover:bg-muted/50 focus-visible:ring-ring flex w-full cursor-pointer flex-col items-start gap-3 rounded-md p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset"
                         >
                             <span class="bg-muted flex size-12 items-center justify-center rounded-md border-2">
                                 <HugeiconsIcon icon={choice.icon} size={28} />
@@ -163,11 +180,11 @@
                         </span>
                         {#if choice.id === "foundry"}
                             <div class="flex items-center gap-3 px-4 pb-4 text-sm" data-foundry-status>
-                                {#if specs === null}
+                                {#if specs === undefined}
                                     <span class="text-muted-foreground">{ENGINE.checking}</span>
-                                {:else if specs.foundryInstalled}
+                                {:else if specs?.foundryInstalled}
                                     <span class="text-emerald-600 dark:text-emerald-400">{ENGINE.installed}</span>
-                                {:else if specs.foundryInstallable}
+                                {:else if specs?.foundryInstallable}
                                     <Button size="sm" data-foundry-install loading={installing} disabled={installing} onclick={installFoundry}>
                                         {installing ? ENGINE.installing : ENGINE.install}
                                     </Button>
@@ -189,23 +206,27 @@
                 <p class="text-muted-foreground text-sm">{ENGINE.tuningNote}</p>
                 {#if engine === "llama"}
                     <Field.Field>
-                        <Field.Label>{m.settings_llama_gpu_layers()}</Field.Label>
+                        <Field.Label for="settings-gpu-layers">{m.settings_llama_gpu_layers()}</Field.Label>
                         <Input
+                            id="settings-gpu-layers"
                             type="number"
                             min="0"
+                            step="1"
                             bind:value={gpuLayers}
                             placeholder={m.settings_llama_gpu_layers_placeholder()}
-                            onchange={() => tuningSaver.save({ llamaGpuLayers: toNumberOrNull(gpuLayers) })}
+                            onchange={(e) => saveTuning(e, "llamaGpuLayers")}
                         />
                     </Field.Field>
                     <Field.Field>
-                        <Field.Label>{m.settings_llama_ctx_size()}</Field.Label>
+                        <Field.Label for="settings-ctx-size">{m.settings_llama_ctx_size()}</Field.Label>
                         <Input
+                            id="settings-ctx-size"
                             type="number"
                             min="0"
+                            step="1"
                             bind:value={ctxSize}
                             placeholder={m.settings_llama_ctx_size_placeholder()}
-                            onchange={() => tuningSaver.save({ llamaCtxSize: toNumberOrNull(ctxSize) })}
+                            onchange={(e) => saveTuning(e, "llamaCtxSize")}
                         />
                     </Field.Field>
                     {#if tuningSaver.saved}

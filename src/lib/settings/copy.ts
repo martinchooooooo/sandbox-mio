@@ -46,6 +46,7 @@ export const ENGINE = {
     get foundryExplainerBody() { return "Made by Microsoft. On a Copilot+ PC it can run Models on the AI chip, which can be quicker and gentler on the battery. It has to be installed first."; },
     get tuningNote() { return "The built-in engine is llama.cpp with Vulkan. The other one is Microsoft Foundry Local."; },
     get installOutput() { return "Install output"; },
+    get invalidNumber() { return "Enter a whole number of 0 or more, or leave the box empty to let the app decide."; },
 } as const;
 
 export const USAGE = {
@@ -85,15 +86,15 @@ export const TROUBLESHOOTING = {
     get description() { return "Two things to try when sandboxes misbehave or you want a fresh start."; },
     get repairTitle() { return "Repair sandboxes"; },
     get repairQuestion() { return "Sandboxes won't start, or setting up failed?"; },
-    get repairBody() { return "This removes the sandbox engine so it can set itself up again. Every sandbox is deleted. The files in your project folders are kept."; },
+    get repairBody() { return "This removes the sandbox engine so it can be set up again from scratch. Every sandbox on this computer is deleted, including anything saved in it outside its project folder. The files in your project folders are kept."; },
     get repairButton() { return "Repair sandboxes…"; },
-    get repairDone() { return "Repaired. Sandboxes can be set up again."; },
+    get repairDone() { return "Repaired. Go to Home to set sandboxes up again."; },
     get dialogTitle() { return "Delete every sandbox and repair?"; },
-    get dialogBody() { return "Every sandbox will be deleted, and the sandbox engine removed so it can set itself up again. The files in your project folders are kept. This cannot be undone."; },
+    get dialogBody() { return "Every sandbox on this computer will be deleted, and the sandbox engine removed so it can be set up again. The files in your project folders are kept. This cannot be undone."; },
     get dialogConfirm() { return "Delete sandboxes and repair"; },
     get tourTitle() { return "See the welcome tour again"; },
     get tourBody() { return "Shows the first-run screens again, as on a fresh install. Downloaded Models stay."; },
     tourDeleteSandbox: (name: string) => `Also delete the ${name} sandbox, so the tour creates a fresh one`,
     get tourButton() { return "Show the tour"; },
-    get technical() { return "Sandboxes live inside a Podman machine, which is a virtual machine (WSL2 on Windows). Repairing removes that machine and its WSL registration, which also clears a WSL import error. The tour resets the setup-completed flag and the first-run clock, and keeps the machine, the base image and downloaded Models."; },
+    get technical() { return "Sandboxes live inside a Podman machine, which is a virtual machine (WSL2 on Windows). Repairing removes that machine and its WSL registration, which also clears a WSL import error; workspaces are host folders bind-mounted into the containers, so they survive. Containers already moved to a remote host are not touched. The tour resets the setup-completed flag and the first-run clock, and keeps the machine, the base image and downloaded Models."; },
 } as const;

@@ -2,7 +2,7 @@
 // Everything is a function or getter so the text follows the active locale at render time.
 import { m } from "$lib/paraglide/messages.js";
 import type { Fit } from "./recommend";
-import type { EngineKind, FitGroup, FitVerdict, GoodFor } from "./types";
+import type { FitGroup, FitVerdict, GoodFor } from "./types";
 
 const SUMMARIES: Record<string, () => string> = {
     "qwen3.5-2b": m.models_summary_qwen3_5_2b,
@@ -99,9 +99,6 @@ export const explainer = (key: ExplainerKey): { title: string; body: string } =>
     title: EXPLAINERS[key][0](),
     body: EXPLAINERS[key][1](),
 });
-
-// Product names, not translated.
-export const ENGINE_NAMES: Record<EngineKind, string> = { llama: "llama.cpp with Vulkan", foundry: "Microsoft Foundry Local" };
 
 export const PAGE = {
     get title() { return m.models_heading(); },

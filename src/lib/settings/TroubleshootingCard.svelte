@@ -2,8 +2,10 @@
     import Button from "$lib/components/ui/button/button.svelte";
     import * as Card from "$lib/components/ui/card";
     import * as Dialog from "$lib/components/ui/dialog";
+    import { Label } from "$lib/components/ui/label";
     import { Separator } from "$lib/components/ui/separator";
     import { Switch } from "$lib/components/ui/switch";
+    import { Text } from "$lib/components/ui/text";
     import AdvancedSection from "$lib/components/AdvancedSection.svelte";
     import { resetStuckPodmanMachine } from "$lib/api/machine";
     import { createActionRunner } from "$lib/actions.svelte";
@@ -55,7 +57,7 @@
     </Card.Header>
     <Card.Content class="flex flex-col gap-4">
         <section class="flex flex-col gap-2">
-            <h4 class="font-head m-0 text-base">{TROUBLESHOOTING.repairTitle}</h4>
+            <Text as="h4" class="m-0">{TROUBLESHOOTING.repairTitle}</Text>
             <p class="m-0 text-sm font-medium">{TROUBLESHOOTING.repairQuestion}</p>
             <p class="text-muted-foreground m-0 text-sm">{TROUBLESHOOTING.repairBody}</p>
             <div class="flex flex-wrap items-center gap-3">
@@ -75,7 +77,7 @@
         <Separator />
 
         <section class="flex flex-col gap-2">
-            <h4 class="font-head m-0 text-base">{TROUBLESHOOTING.tourTitle}</h4>
+            <Text as="h4" class="m-0">{TROUBLESHOOTING.tourTitle}</Text>
             <p class="text-muted-foreground m-0 text-sm">{TROUBLESHOOTING.tourBody}</p>
             <div class="flex items-center gap-3">
                 <Switch
@@ -84,9 +86,9 @@
                     checked={deleteFirstSandbox}
                     onCheckedChange={(v) => (deleteFirstSandbox = v)}
                 />
-                <label for="restart-onboarding-delete-sandbox" class="text-sm">
+                <Label for="restart-onboarding-delete-sandbox">
                     {TROUBLESHOOTING.tourDeleteSandbox(FIRST_SANDBOX)}
-                </label>
+                </Label>
             </div>
             <div>
                 <Button
@@ -115,7 +117,7 @@
         </Dialog.Header>
         <Dialog.Footer>
             <Button variant="outline" onclick={() => (confirmingRepair = false)}>{m.projects_cancel()}</Button>
-            <Button variant="destructive" data-reset-podman-machine-confirm onclick={repairSandboxes}>
+            <Button variant="destructive" data-reset-podman-machine-confirm disabled={action.busy !== null} onclick={repairSandboxes}>
                 {TROUBLESHOOTING.dialogConfirm}
             </Button>
         </Dialog.Footer>
