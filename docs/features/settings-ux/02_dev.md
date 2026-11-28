@@ -59,7 +59,7 @@ Every setting saves the moment it changes; the page has no Save button. After a 
 - `src/lib/settings/settings.svelte.ts` (new): `updateSettings(patch: Partial<AppSettings>)`, which re-reads, merges and writes. The `loaded` comment from the current page moves here.
 - Verification: `pnpm check`.
 
-## Phase B: Page Rework
+## Implemented: Phase B: Page Rework
 
 - `src/routes/settings/+page.svelte`: rebuild as the card column above. Extract each card into `src/lib/settings/`: `AppearanceCard.svelte`, `EngineCard.svelte`, `TroubleshootingCard.svelte`. Keep the page under about 80 lines.
 - `src/lib/settings/ResourceUsageCard.svelte`: add the plain per-sandbox summary, move the table and Copy report into "For those who know", and route its literals through `copy.ts`. `POOL_NAME` becomes "All sandboxes together" in visible text. The copied report keeps "Podman machine", because support reads it.

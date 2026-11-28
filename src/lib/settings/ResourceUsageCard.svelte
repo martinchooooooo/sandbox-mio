@@ -6,12 +6,12 @@
     import { Copy01Icon } from "@hugeicons/core-free-icons";
     import Button from "$lib/components/ui/button/button.svelte";
     import * as Card from "$lib/components/ui/card";
+    import AdvancedSection from "$lib/components/AdvancedSection.svelte";
     import { parseError } from "$lib/errors";
     import { providerLabel } from "$lib/providers";
     import { formatBytes, formatCpu } from "$lib/sandbox";
     import { poolRow, sandboxRow, type UsageRow } from "$lib/settings/usage";
-
-    const POOL_NAME = "Podman machine"; // TODO(i18n)
+    import { PAGE, REPORT, USAGE } from "./copy";
 
     let rows = $state<UsageRow[]>([]);
     let loaded = $state(false);
@@ -21,7 +21,7 @@
         try {
             const history = await getResourceHistory("week");
             const sandboxes = history.sandboxes.flatMap((s) => sandboxRow(s.name, s.rollups) ?? []);
-            const pool = poolRow(POOL_NAME, history.podmanPool);
+            const pool = poolRow(REPORT.poolName, history.podmanPool);
             rows = pool ? [...sandboxes, pool] : sandboxes;
         } catch (e) {
             error = parseError(e).message;
@@ -47,34 +47,23 @@
         ];
     }
 
-    const headers = [
-        "Sandbox", // TODO(i18n)
-        "Engine", // TODO(i18n)
-        "Memory limit", // TODO(i18n)
-        "Peak", // TODO(i18n)
-        "95th percentile", // TODO(i18n)
-        "Minutes ≥ 90 %", // TODO(i18n)
-        "Mean CPU", // TODO(i18n)
-        "Minutes sampled", // TODO(i18n)
-    ];
+    function sentence(row: UsageRow): string {
+        const name = row.provider === null ? USAGE.poolName : row.name;
+        return USAGE.summary(name, formatBytes(row.peakMemory), formatBytes(row.memoryLimit), row.minutesHigh, row.provider === null);
+    }
 
     function reportText(): string {
+        const headers = [...REPORT.headers];
         const table = [headers, ...rows.map(cells)];
         const widths = headers.map((_, i) => Math.max(...table.map((r) => r[i].length)));
         const lines = table.map((r) => r.map((c, i) => c.padEnd(widths[i])).join("  ").trimEnd());
-        return [
-            "Sandbox resource usage, last 7 days", // TODO(i18n)
-            "",
-            ...lines,
-            "",
-            "The Podman machine's figures count page cache as used.", // TODO(i18n)
-        ].join("\n");
+        return [REPORT.title, "", ...lines, "", USAGE.tableNote].join("\n");
     }
 
     async function copyReport() {
         try {
             await navigator.clipboard.writeText(reportText());
-            toast.success("Report copied"); // TODO(i18n)
+            toast.success(USAGE.reportCopied);
         } catch (e) {
             toast.error(parseError(e).message);
         }
@@ -83,44 +72,50 @@
 
 <Card.Root data-resource-usage>
     <Card.Header>
-        <Card.Title>Resource usage</Card.Title><!-- TODO(i18n) -->
-        <Card.Description>
-            How much memory and CPU each sandbox used over the last 7 days. Nothing leaves this computer unless you copy the report and send it.<!-- TODO(i18n) -->
-        </Card.Description>
-        <Card.Action>
-            <Button size="sm" variant="outline" disabled={rows.length === 0} onclick={copyReport} data-copy-report>
-                <HugeiconsIcon icon={Copy01Icon} size={16} />
-                Copy report<!-- TODO(i18n) -->
-            </Button>
-        </Card.Action>
+        <Card.Title>{USAGE.title}</Card.Title>
+        <Card.Description>{USAGE.description}</Card.Description>
     </Card.Header>
-    <Card.Content>
+    <Card.Content class="flex flex-col gap-4">
         {#if error}
             <p class="text-destructive text-sm">{error}</p>
         {:else if loaded && rows.length === 0}
-            <p class="text-muted-foreground text-sm" data-resource-usage-empty>
-                No usage recorded yet. Usage is recorded while a sandbox runs.<!-- TODO(i18n) -->
-            </p>
+            <p class="text-muted-foreground text-sm" data-resource-usage-empty>{USAGE.empty}</p>
         {:else if rows.length > 0}
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="text-muted-foreground">
-                        <tr>
-                            {#each headers as header (header)}<th class="py-1 pr-3 font-medium whitespace-nowrap">{header}</th>{/each}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {#each rows as row (row.name + (row.provider ?? "pool"))}
-                            <tr class="border-t" data-usage-row={row.provider === null ? "podman-machine" : row.name}>
-                                {#each cells(row) as cell, i (i)}<td class="py-1 pr-3 whitespace-nowrap">{cell}</td>{/each}
-                            </tr>
-                        {/each}
-                    </tbody>
-                </table>
-            </div>
-            <p class="text-muted-foreground mt-2 text-xs">
-                The Podman machine's figures count page cache as used.<!-- TODO(i18n) -->
-            </p>
+            <ul class="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+                {#each rows as row (row.name + (row.provider ?? "pool"))}
+                    <li data-usage-summary={row.provider === null ? "podman-machine" : row.name}>{sentence(row)}</li>
+                {/each}
+            </ul>
         {/if}
+
+        <AdvancedSection label={PAGE.forThoseWhoKnow} data-advanced-section="usage">
+            <div class="flex flex-col gap-3">
+                {#if rows.length > 0}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="text-muted-foreground">
+                                <tr>
+                                    {#each REPORT.headers as header (header)}<th class="py-1 pr-3 font-medium whitespace-nowrap">{header}</th>{/each}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {#each rows as row (row.name + (row.provider ?? "pool"))}
+                                    <tr class="border-t" data-usage-row={row.provider === null ? "podman-machine" : row.name}>
+                                        {#each cells(row) as cell, i (i)}<td class="py-1 pr-3 whitespace-nowrap">{cell}</td>{/each}
+                                    </tr>
+                                {/each}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-muted-foreground m-0 text-xs">{USAGE.tableNote}</p>
+                {/if}
+                <div>
+                    <Button size="sm" variant="outline" disabled={rows.length === 0} onclick={copyReport} data-copy-report>
+                        <HugeiconsIcon icon={Copy01Icon} size={16} />
+                        {USAGE.copyReport}
+                    </Button>
+                </div>
+            </div>
+        </AdvancedSection>
     </Card.Content>
 </Card.Root>

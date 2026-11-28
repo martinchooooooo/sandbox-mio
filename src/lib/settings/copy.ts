@@ -44,7 +44,7 @@ export const ENGINE = {
     get builtInExplainerBody() { return "It comes with the app and needs nothing extra. It uses your graphics card when there is one, and your processor when there is not."; },
     get foundryExplainerTitle() { return "Microsoft Foundry Local"; },
     get foundryExplainerBody() { return "Made by Microsoft. On a Copilot+ PC it can run Models on the AI chip, which can be quicker and gentler on the battery. It has to be installed first."; },
-    get tuningNote() { return "The built-in engine is llama.cpp with Vulkan. The other one is Microsoft Foundry Local. These two numbers only apply to the built-in engine."; },
+    get tuningNote() { return "The built-in engine is llama.cpp with Vulkan. The other one is Microsoft Foundry Local."; },
     get installOutput() { return "Install output"; },
 } as const;
 

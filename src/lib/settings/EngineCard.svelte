@@ -1,0 +1,231 @@
+<script lang="ts">
+    import { onMount } from "svelte";
+    import { Channel } from "@tauri-apps/api/core";
+    import { HugeiconsIcon } from "@hugeicons/svelte";
+    import { ChipIcon, ComputerIcon } from "@hugeicons/core-free-icons";
+    import Button from "$lib/components/ui/button/button.svelte";
+    import * as Card from "$lib/components/ui/card";
+    import * as Field from "$lib/components/ui/field";
+    import { Input } from "$lib/components/ui/input";
+    import AdvancedSection from "$lib/components/AdvancedSection.svelte";
+    import Explainer from "$lib/components/Explainer.svelte";
+    import { getSettings } from "$lib/api/app";
+    import {
+        detectMachineSpecs,
+        installFoundryLocal,
+        inferenceSetupSteps,
+        type FoundryInstallEvent,
+    } from "$lib/api/inference";
+    import { createActionRunner } from "$lib/actions.svelte";
+    import { m } from "$lib/paraglide/messages.js";
+    import RuntimeSteps from "$lib/models/RuntimeSteps.svelte";
+    import { PAGE as MODELS_PAGE } from "$lib/models/copy";
+    import type { EngineKind, MachineSpecs, SetupStep } from "$lib/models/types";
+    import { ENGINE, PAGE } from "./copy";
+    import { createSettingsSaver } from "./settings.svelte";
+
+    const CHOICES = [
+        { id: "llama", icon: ComputerIcon },
+        { id: "foundry", icon: ChipIcon },
+    ] as const;
+
+    const choiceCopy = {
+        llama: {
+            title: () => ENGINE.builtInTitle,
+            detail: () => ENGINE.builtInDetail,
+            explainer: () => ({ title: ENGINE.builtInExplainerTitle, body: ENGINE.builtInExplainerBody }),
+        },
+        foundry: {
+            // Product name, not translated.
+            title: () => "Microsoft Foundry Local",
+            detail: () => ENGINE.foundryDetail,
+            explainer: () => ({ title: ENGINE.foundryExplainerTitle, body: ENGINE.foundryExplainerBody }),
+        },
+    } satisfies Record<EngineKind, unknown>;
+
+    const engineSaver = createSettingsSaver();
+    const tuningSaver = createSettingsSaver();
+    const install = createActionRunner();
+
+    let engine = $state<EngineKind>("llama");
+    let gpuLayers = $state("");
+    let ctxSize = $state("");
+    let specs = $state<MachineSpecs | null>(null);
+    let steps = $state<SetupStep[]>([]);
+    let installLog = $state<string[]>([]);
+
+    async function loadSteps(forEngine: EngineKind) {
+        try {
+            steps = await inferenceSetupSteps(forEngine);
+        } catch {
+            steps = [];
+        }
+    }
+
+    async function selectEngine(next: EngineKind) {
+        const previous = engine;
+        engine = next;
+        if (!(await engineSaver.save({ inferenceEngine: next }))) {
+            engine = previous;
+            return;
+        }
+        await loadSteps(next);
+    }
+
+    const toNumberOrNull = (text: string) => (text.trim() === "" ? null : Number(text));
+
+    async function installFoundry() {
+        installLog = [];
+        await install.run("install-foundry", async () => {
+            const channel = new Channel<FoundryInstallEvent>();
+            channel.onmessage = (e) => {
+                if (e.kind === "Output") installLog = [...installLog, e.line];
+            };
+            await installFoundryLocal(channel);
+        });
+        // Re-probe so the install button gives way to "Installed".
+        try {
+            specs = await detectMachineSpecs();
+        } catch {
+            specs = null;
+        }
+    }
+
+    onMount(async () => {
+        try {
+            const s = await getSettings();
+            engine = s.inferenceEngine;
+            gpuLayers = s.llamaGpuLayers === null ? "" : String(s.llamaGpuLayers);
+            ctxSize = s.llamaCtxSize === null ? "" : String(s.llamaCtxSize);
+        } catch {
+            // Keep the defaults; the first write re-reads the file anyway.
+        }
+        await loadSteps(engine);
+        try {
+            specs = await detectMachineSpecs();
+        } catch {
+            specs = null;
+        }
+    });
+
+    const installing = $derived(install.busy === "install-foundry");
+    const error = $derived(engineSaver.error || tuningSaver.error || install.error);
+</script>
+
+<Card.Root data-engine-card>
+    <Card.Header>
+        <div class="flex items-center gap-1">
+            <Card.Title class="mb-0">{ENGINE.title}</Card.Title>
+            <Explainer
+                title={ENGINE.engineExplainerTitle}
+                body={ENGINE.engineExplainerBody}
+                data-explainer="engine"
+                contentProps={{ "data-explainer-card": "engine" }}
+            />
+        </div>
+        <Card.Description>{ENGINE.description}</Card.Description>
+    </Card.Header>
+    <Card.Content class="flex flex-col gap-4">
+        <div class="@container">
+            <div class="grid grid-cols-1 gap-4 @xl:grid-cols-2" data-active-engine={engine}>
+                {#each CHOICES as choice (choice.id)}
+                    {@const copy = choiceCopy[choice.id]}
+                    {@const selected = engine === choice.id}
+                    <div
+                        class={[
+                            "bg-card text-card-foreground relative flex flex-col rounded-md border-2 shadow-md",
+                            selected && "border-primary",
+                        ]}
+                    >
+                        <button
+                            type="button"
+                            data-engine={choice.id}
+                            data-selected={selected}
+                            aria-pressed={selected}
+                            onclick={() => selectEngine(choice.id)}
+                            class="hover:bg-muted/50 flex w-full cursor-pointer flex-col items-start gap-3 rounded-md p-4 text-left transition-colors focus-visible:outline-hidden"
+                        >
+                            <span class="bg-muted flex size-12 items-center justify-center rounded-md border-2">
+                                <HugeiconsIcon icon={choice.icon} size={28} />
+                            </span>
+                            <span class="flex flex-col gap-1 pr-6">
+                                <span class="font-head text-base">{copy.title()}</span>
+                                <span class="text-muted-foreground text-sm">{copy.detail()}</span>
+                            </span>
+                        </button>
+                        <span class="absolute top-2 right-2">
+                            <Explainer
+                                title={copy.explainer().title}
+                                body={copy.explainer().body}
+                                data-explainer={choice.id}
+                                contentProps={{ "data-explainer-card": choice.id }}
+                            />
+                        </span>
+                        {#if choice.id === "foundry"}
+                            <div class="flex items-center gap-3 px-4 pb-4 text-sm" data-foundry-status>
+                                {#if specs === null}
+                                    <span class="text-muted-foreground">{ENGINE.checking}</span>
+                                {:else if specs.foundryInstalled}
+                                    <span class="text-emerald-600 dark:text-emerald-400">{ENGINE.installed}</span>
+                                {:else if specs.foundryInstallable}
+                                    <Button size="sm" data-foundry-install loading={installing} disabled={installing} onclick={installFoundry}>
+                                        {installing ? ENGINE.installing : ENGINE.install}
+                                    </Button>
+                                {:else}
+                                    <span class="text-amber-600 dark:text-amber-400">{ENGINE.unavailable}</span>
+                                {/if}
+                            </div>
+                        {/if}
+                    </div>
+                {/each}
+            </div>
+        </div>
+        {#if engineSaver.saved}
+            <span class="animate-fade-in text-sm text-emerald-600 dark:text-emerald-400" data-saved>{PAGE.saved}</span>
+        {/if}
+
+        <AdvancedSection label={PAGE.forThoseWhoKnow} data-advanced-section="tuning">
+            <Field.Group>
+                <p class="text-muted-foreground text-sm">{ENGINE.tuningNote}</p>
+                {#if engine === "llama"}
+                    <Field.Field>
+                        <Field.Label>{m.settings_llama_gpu_layers()}</Field.Label>
+                        <Input
+                            type="number"
+                            min="0"
+                            bind:value={gpuLayers}
+                            placeholder={m.settings_llama_gpu_layers_placeholder()}
+                            onchange={() => tuningSaver.save({ llamaGpuLayers: toNumberOrNull(gpuLayers) })}
+                        />
+                    </Field.Field>
+                    <Field.Field>
+                        <Field.Label>{m.settings_llama_ctx_size()}</Field.Label>
+                        <Input
+                            type="number"
+                            min="0"
+                            bind:value={ctxSize}
+                            placeholder={m.settings_llama_ctx_size_placeholder()}
+                            onchange={() => tuningSaver.save({ llamaCtxSize: toNumberOrNull(ctxSize) })}
+                        />
+                    </Field.Field>
+                    {#if tuningSaver.saved}
+                        <span class="animate-fade-in text-sm text-emerald-600 dark:text-emerald-400" data-saved>{PAGE.saved}</span>
+                    {/if}
+                {/if}
+                <Field.Field>
+                    <Field.Label>{MODELS_PAGE.wakeSteps}</Field.Label>
+                    <RuntimeSteps {steps} />
+                </Field.Field>
+                {#if installLog.length > 0}
+                    <Field.Field>
+                        <Field.Label>{ENGINE.installOutput}</Field.Label>
+                        <div class="text-muted-foreground max-h-32 overflow-auto font-mono text-xs">
+                            {#each installLog as line, i (i)}<div>{line}</div>{/each}
+                        </div>
+                    </Field.Field>
+                {/if}
+            </Field.Group>
+        </AdvancedSection>
+        {#if error}<p class="text-destructive text-sm">{error}</p>{/if}
+    </Card.Content>
+</Card.Root>

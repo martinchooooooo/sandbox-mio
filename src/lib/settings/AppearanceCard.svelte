@@ -1,0 +1,61 @@
+<script lang="ts">
+    import { HugeiconsIcon } from "@hugeicons/svelte";
+    import { ComputerIcon, MoonIcon, SunIcon } from "@hugeicons/core-free-icons";
+    import { setMode, userPrefersMode } from "mode-watcher";
+    import Button from "$lib/components/ui/button/button.svelte";
+    import * as Card from "$lib/components/ui/card";
+    import { m } from "$lib/paraglide/messages.js";
+    import { getLocale, locales, setLocale } from "$lib/paraglide/runtime.js";
+    import { APPEARANCE, LANGUAGE_NAMES, THEME_NAMES } from "./copy";
+
+    const THEMES = [
+        { id: "light", icon: SunIcon },
+        { id: "dark", icon: MoonIcon },
+        { id: "system", icon: ComputerIcon },
+    ] as const;
+</script>
+
+<Card.Root data-appearance>
+    <Card.Header>
+        <Card.Title>{APPEARANCE.title}</Card.Title>
+        <Card.Description>{APPEARANCE.description}</Card.Description>
+    </Card.Header>
+    <Card.Content class="flex flex-col gap-5">
+        <div class="flex flex-col gap-2">
+            <span class="text-sm font-medium">{m.settings_theme_label()}</span>
+            <div class="flex flex-wrap gap-2" role="group" aria-label={m.settings_theme_label()}>
+                {#each THEMES as theme (theme.id)}
+                    {@const selected = userPrefersMode.current === theme.id}
+                    <Button
+                        data-theme-choice={theme.id}
+                        data-selected={selected}
+                        aria-pressed={selected}
+                        variant={selected ? "default" : "outline"}
+                        onclick={() => setMode(theme.id)}
+                    >
+                        <HugeiconsIcon icon={theme.icon} />
+                        {THEME_NAMES[theme.id]}
+                    </Button>
+                {/each}
+            </div>
+        </div>
+        <div class="flex flex-col gap-2">
+            <span class="text-sm font-medium">{m.settings_language_label()}</span>
+            <div class="flex flex-wrap gap-2" role="group" aria-label={m.settings_language_label()}>
+                {#each locales as locale (locale)}
+                    {@const selected = getLocale() === locale}
+                    <Button
+                        data-locale-choice={locale}
+                        data-selected={selected}
+                        aria-pressed={selected}
+                        lang={locale}
+                        variant={selected ? "default" : "outline"}
+                        onclick={() => setLocale(locale)}
+                    >
+                        {LANGUAGE_NAMES[locale]}
+                    </Button>
+                {/each}
+            </div>
+        </div>
+    </Card.Content>
+</Card.Root>
