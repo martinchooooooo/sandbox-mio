@@ -1,0 +1,38 @@
+name: Set up build environment
+description: >-
+  pnpm, Node, the Rust toolchain and the Cargo cache every workflow needs before it can run `cargo xtask`.
+  The tool versions live here and nowhere else, so bumping one bumps every workflow.
+
+inputs:
+  workspaces:
+    description: Cargo workspaces whose `target/` the cache covers (one per line).
+    default: |
+      src-tauri
+      xtask
+  cache-bin:
+    description: Also cache ~/.cargo/bin, for a workflow that `cargo install`s a driver.
+    default: "false"
+  save-if:
+    description: Whether this run may write the cache (an expression result, "true" or "false").
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    # package.json has no `packageManager` field, so the version must be given here.
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 11.9.0
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - uses: dtolnay/rust-toolchain@stable
+
+    - uses: swatinem/rust-cache@v2
+      with:
+        workspaces: ${{ inputs.workspaces }}
+        cache-bin: ${{ inputs.cache-bin }}
+        save-if: ${{ inputs.save-if }}

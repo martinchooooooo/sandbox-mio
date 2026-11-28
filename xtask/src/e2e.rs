@@ -13,6 +13,11 @@ use crate::paths::{e2e_dir, root_dir, tools_dir};
 /// Evergreen WebView2 bootstrapper that `ensure_webview2` runs on CI when the runtime is missing.
 const WEBVIEW2_BOOTSTRAPPER_URL: &str = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
 
+/// `tauri-webdriver` release installed on macOS: the W3C front end that launches the app and proxies to
+/// the `tauri-plugin-webdriver` server inside it (Apple ships no WKWebView driver for tauri-driver to
+/// front). Pinned so every CI run drives the app with the same driver.
+const TAURI_WEBDRIVER_VERSION: &str = "0.2.0";
+
 /// Runs one e2e tier through `pnpm run test:{suite}` in `e2e/`, after the pre-run checks every tier gets.
 pub(crate) fn run_e2e_suite(suite: &str) {
     check_e2e_driver();
@@ -57,8 +62,16 @@ pub(crate) fn setup_e2e() {
             "WebKitWebDriver not found on PATH; install it (Debian/Ubuntu: `apt install webkit2gtk-driver`)"
         );
         run(root_dir(), "cargo", &["install", "tauri-driver", "--locked"]);
+    } else if cfg!(target_os = "macos") {
+        // Nothing to front: the app embeds its own WebDriver server, built in by the `webdriver` Cargo
+        // feature that `e2e/wdio.conf.ts` passes on macOS. This binary only launches it and speaks W3C.
+        run(
+            root_dir(),
+            "cargo",
+            &["install", "tauri-webdriver", "--locked", "--version", TAURI_WEBDRIVER_VERSION],
+        );
     } else {
-        todo!("e2e setup is implemented for Windows and Linux only")
+        todo!("e2e setup is implemented for Windows, Linux and macOS only")
     }
 }
 

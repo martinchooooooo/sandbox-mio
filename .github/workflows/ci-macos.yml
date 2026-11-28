@@ -1,0 +1,45 @@
+name: ci-macos
+
+# Proves the app builds and runs on macOS: one light-tier spec against the mock backend on a hosted
+# macOS runner. Apple ships no WKWebView WebDriver, so unlike Linux (tauri-driver) the macOS build
+# embeds its own WebDriver server (the `webdriver` Cargo feature, enabled by e2e/wdio.conf.ts) and the
+# `tauri-webdriver` CLI, installed by `cargo xtask e2e --setup`, launches the app and proxies to it.
+# Separate from ci.yml so it can iterate without spending Windows runner minutes. The toolchain setup
+# and the run-and-diagnose sequence are the local actions in .github/actions/, shared with the others.
+on:
+  push:
+    branches: [ci-macos]
+    tags: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  e2e-light-macos:
+    name: e2e light spec (macOS)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # No system packages: WKWebView, the Xcode toolchain and ssh-keygen ship with the runner image, and
+      # its logged-in GUI session gives the app a window, so there is no virtual display to set up.
+      - uses: ./.github/actions/setup-build-env
+        with:
+          # tauri-webdriver is a `cargo install`, cached with ~/.cargo/bin.
+          cache-bin: "true"
+
+      - uses: ./.github/actions/e2e-light
+        with:
+          artifact-name: e2e-light-macos-diagnostics
+          # One spec while macOS support is new; drop to run the whole light tier.
+          spec: sandbox-list-ui

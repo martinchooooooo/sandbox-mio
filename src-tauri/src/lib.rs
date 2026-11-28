@@ -49,6 +49,12 @@ pub fn run() {
         builder = builder.plugin(devtools);
     }
 
+    // The macOS e2e run's WebDriver server (see the `webdriver` feature in Cargo.toml).
+    #[cfg(all(debug_assertions, feature = "webdriver"))]
+    {
+        builder = builder.plugin(tauri_plugin_webdriver::init());
+    }
+
     let app = builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())

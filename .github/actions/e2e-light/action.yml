@@ -1,0 +1,38 @@
+name: Run the light e2e tier
+description: >-
+  `cargo xtask ci e2e-light`, then on failure the diagnostics bundle uploaded as an artifact. The same
+  three steps for every platform; only the runner, its system packages and the spec differ.
+
+inputs:
+  artifact-name:
+    description: Name of the diagnostics artifact uploaded when the run fails.
+    required: true
+  spec:
+    description: Substring of the one light spec to run (MIO_SPEC); empty runs the whole tier.
+    default: ""
+  shell:
+    description: Shell for the run steps.
+    default: bash
+
+runs:
+  using: composite
+  steps:
+    # `cargo xtask` compiles the std-only xtask package on first use (alias in .cargo/config.toml).
+    - name: cargo xtask ci e2e-light
+      shell: ${{ inputs.shell }}
+      env:
+        MIO_SPEC: ${{ inputs.spec }}
+      run: cargo xtask ci e2e-light
+
+    - name: cargo xtask ci diagnostics
+      if: failure() || cancelled()
+      shell: ${{ inputs.shell }}
+      run: cargo xtask ci diagnostics
+
+    - uses: actions/upload-artifact@v4
+      if: failure() || cancelled()
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: e2e-diagnostics/
+        if-no-files-found: ignore
+        retention-days: 14

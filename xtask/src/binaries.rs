@@ -24,6 +24,10 @@ const MUTAGEN_SHA256: &str = "76f8223d5e6b607efdd9516473669ae5492e4f142887352d59
 const MUTAGEN_LINUX_AMD64_SHA256: &str = "7735286c778cc438418209f24d03a64f3a0151c8065ef0fe079cfaf093af6f8f";
 /// SHA-256 of `mutagen_linux_arm64_<MUTAGEN_VERSION>.tar.gz`, from the same `SHA256SUMS`.
 const MUTAGEN_LINUX_ARM64_SHA256: &str = "bcba735aebf8cbc11da9b3742118a665599ac697fa06bc5751cac8dcd540db8a";
+/// SHA-256 of `mutagen_darwin_amd64_<MUTAGEN_VERSION>.tar.gz`, from the same `SHA256SUMS`.
+const MUTAGEN_DARWIN_AMD64_SHA256: &str = "7d06f7d8fcfe90bc7e55cc834a2f2f20c2e0af9ea9bc35911fc4341ad56a9bbf";
+/// SHA-256 of `mutagen_darwin_arm64_<MUTAGEN_VERSION>.tar.gz`, from the same `SHA256SUMS`.
+const MUTAGEN_DARWIN_ARM64_SHA256: &str = "6f810416d9e5fc4fd5e18431146f8b3c5a2056ba5a24f76c1e66da86eb3257e2";
 
 /// llama.cpp release whose prebuilt Windows Vulkan binaries are staged as the bundled inference
 /// engine (`src-tauri/binaries/llama`). Pinned so every checkout stages the same `llama-server`.
@@ -192,8 +196,9 @@ fn install_file(from: &Path, to: &Path) {
 }
 
 /// Stages the bundled binaries into `src-tauri/binaries` (each a no-op once present). Off Windows only
-/// Mutagen is bundled: the app runs the system `podman`, and `tauri.linux.conf.json` drops the llama.cpp
-/// and Podman resources, so a Linux build has no local inference engine yet.
+/// Mutagen is bundled: the app runs the system `podman`, and `tauri.linux.conf.json` and
+/// `tauri.macos.conf.json` drop the llama.cpp and Podman resources, so a Linux or macOS build has no
+/// local inference engine yet.
 pub(crate) fn fetch_bundled_binaries() {
     fetch_mutagen();
     if cfg!(windows) {
@@ -202,20 +207,47 @@ pub(crate) fn fetch_bundled_binaries() {
     }
 }
 
-pub(crate) fn fetch_mutagen() {
-    // Tauri's `externalBin` resolves `binaries/mutagen` by appending the target triple (and `.exe`).
-    let (triple, exe, os) = if cfg!(windows) {
-        (format!("{}-pc-windows-msvc", env::consts::ARCH), ".exe", "windows")
-    } else if cfg!(target_os = "linux") {
-        (format!("{}-unknown-linux-gnu", env::consts::ARCH), "", "linux")
-    } else {
-        todo!("Mutagen sidecar fetch is implemented for Windows and Linux only");
+/// The Mutagen release archive for the host this tool runs on, and how Tauri names its sidecar.
+struct MutagenTarget {
+    /// Target triple Tauri's `externalBin` appends to `binaries/mutagen`.
+    triple: String,
+    /// Executable suffix: `.exe` on Windows, empty elsewhere.
+    exe: &'static str,
+    /// OS and arch as the release's asset names spell them.
+    os: &'static str,
+    arch: &'static str,
+    archive_ext: &'static str,
+    sha256: &'static str,
+}
+
+/// Looks the host up in the pinned set: a platform with no pinned digest must fail here rather than
+/// download an archive nothing can verify. Windows arm64 has no digest pinned.
+fn mutagen_target() -> MutagenTarget {
+    let arch = env::consts::ARCH;
+    let (os, exe, archive_ext, triple_tail) = match env::consts::OS {
+        "windows" => ("windows", ".exe", "zip", "pc-windows-msvc"),
+        "linux" => ("linux", "", "tar.gz", "unknown-linux-gnu"),
+        "macos" => ("darwin", "", "tar.gz", "apple-darwin"),
+        other => todo!("Mutagen sidecar fetch is implemented for Windows, Linux and macOS only, not {other}"),
     };
-    let mutagen_arch = match env::consts::ARCH {
+    let mutagen_arch = match arch {
         "x86_64" => "amd64",
         "aarch64" => "arm64",
-        other => panic!("unsupported arch for the Mutagen release: {}", other),
+        other => panic!("unsupported arch for the Mutagen release: {other}"),
     };
+    let sha256 = match (os, mutagen_arch) {
+        ("windows", "amd64") => MUTAGEN_SHA256,
+        ("linux", "amd64") => MUTAGEN_LINUX_AMD64_SHA256,
+        ("linux", "arm64") => MUTAGEN_LINUX_ARM64_SHA256,
+        ("darwin", "amd64") => MUTAGEN_DARWIN_AMD64_SHA256,
+        ("darwin", "arm64") => MUTAGEN_DARWIN_ARM64_SHA256,
+        _ => panic!("no pinned SHA-256 for the Mutagen {os}/{mutagen_arch} archive"),
+    };
+    MutagenTarget { triple: format!("{arch}-{triple_tail}"), exe, os, arch: mutagen_arch, archive_ext, sha256 }
+}
+
+pub(crate) fn fetch_mutagen() {
+    let MutagenTarget { triple, exe, os, arch: mutagen_arch, archive_ext, sha256 } = mutagen_target();
     let dest = binaries_dir().join(format!("mutagen-{triple}{exe}"));
     let agents_dest = binaries_dir().join("mutagen-agents.tar.gz");
     if already_staged("mutagen", MUTAGEN_VERSION, dest.exists() && agents_dest.exists(), "Mutagen sidecar", &dest) {
@@ -223,7 +255,6 @@ pub(crate) fn fetch_mutagen() {
     }
     fs::create_dir_all(binaries_dir()).unwrap();
 
-    let archive_ext = if cfg!(windows) { "zip" } else { "tar.gz" };
     let asset = format!("mutagen_{os}_{mutagen_arch}_{MUTAGEN_VERSION}.{archive_ext}");
     let url = format!(
         "https://github.com/mutagen-io/mutagen/releases/download/{MUTAGEN_VERSION}/{asset}"
@@ -236,12 +267,6 @@ pub(crate) fn fetch_mutagen() {
     let zip_arg = zip.to_string_lossy();
     let extract_arg = extract.to_string_lossy();
     println!("Downloading Mutagen {MUTAGEN_VERSION} for {triple}...");
-    let sha256 = match (os, mutagen_arch) {
-        ("windows", "amd64") => MUTAGEN_SHA256,
-        ("linux", "amd64") => MUTAGEN_LINUX_AMD64_SHA256,
-        ("linux", "arm64") => MUTAGEN_LINUX_ARM64_SHA256,
-        _ => panic!("no pinned SHA-256 for the Mutagen {os}/{mutagen_arch} archive"),
-    };
     download_verified(&url, &zip, sha256);
     let tar = if cfg!(windows) { windows_tar() } else { "tar".into() };
     run(root_dir(), &tar, &["-xf", &zip_arg, "-C", &extract_arg]);

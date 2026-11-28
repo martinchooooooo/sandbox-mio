@@ -2,6 +2,8 @@ name: ci
 
 # The root AGENTS.md Verification Commands that need no Podman machine, each job one `cargo xtask ci` step a
 # developer can run locally. `standard`/`heavy` stay a developer cadence (AGENTS.md, Tier cadence).
+# The toolchain setup and the e2e run-and-diagnose sequence are the local actions in .github/actions/,
+# shared with ci-linux.yml and ci-macos.yml.
 # Runs only on a pushed tag (any name, so a `v*` release tag runs it alongside release.yml) or a
 # manual dispatch, to keep Windows runner minutes down; branch pushes and pull requests do not run it.
 on:
@@ -33,23 +35,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # package.json has no `packageManager` field, so the version must be given here.
-      - uses: pnpm/action-setup@v4
+      - uses: ./.github/actions/setup-build-env
         with:
-          version: 11.9.0
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            src-tauri
-            xtask
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # `cargo xtask` compiles the xtask package on first use (alias in .cargo/config.toml).
@@ -65,35 +52,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - uses: ./.github/actions/setup-build-env
         with:
-          version: 11.9.0
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            src-tauri
-            xtask
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: cargo xtask ci e2e-light
-        run: cargo xtask ci e2e-light
-
-      - name: cargo xtask ci diagnostics
-        if: failure() || cancelled()
-        run: cargo xtask ci diagnostics
-
-      - uses: actions/upload-artifact@v4
-        if: failure() || cancelled()
+      - uses: ./.github/actions/e2e-light
         with:
-          name: e2e-light-diagnostics
-          path: e2e-diagnostics/
-          if-no-files-found: ignore
-          retention-days: 14
+          artifact-name: e2e-light-diagnostics
+          shell: pwsh

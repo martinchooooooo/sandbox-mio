@@ -71,6 +71,17 @@ tauri-driver and needs the system `WebKitWebDriver` (Debian/Ubuntu package `webk
 `cargo xtask e2e` runs the suite under `xvfb-run` when no display is set. The app uses the system `podman`
 and bundles neither Podman nor llama.cpp on Linux, so only the `light` tier is expected to work there.
 
+## Running on macOS
+
+`.github/workflows/ci-macos.yml` proves the harness on macOS with one light spec. Apple ships no WKWebView
+WebDriver, so tauri-driver cannot be used: the harness builds the app with the `webdriver` Cargo feature
+(`src-tauri/Cargo.toml`), which registers `tauri-plugin-webdriver` in debug builds only, and spawns
+`tauri-webdriver` (installed by `cargo xtask e2e --setup`, pinned in `xtask/src/e2e.rs`), which launches the app from
+the same `tauri:options` capability and proxies to the plugin's server. That server listens on a fixed local port
+(4445) with no authentication, so only one macOS run can be live per host and the feature must never ship. As on
+Linux, the app uses the system `podman`, bundles no Podman or llama.cpp (`src-tauri/tauri.macos.conf.json`), and only
+the `light` tier is expected to work.
+
 ## Writing a light spec
 
 Only reach for this once you've confirmed the corresponding real (`standard`/`heavy`) coverage

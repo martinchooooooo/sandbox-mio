@@ -60,6 +60,9 @@ tauri-plugin-clipboard-manager = "~2.3"
 # Optional so a release build can drop it with `--no-default-features` (see the `devtools`
 # feature below); `lib.rs` only wires it up under `#[cfg(debug_assertions)]` regardless.
 tauri-plugin-devtools = { version = "2.0.0", optional = true }
+# Optional: an in-process WebDriver server for the macOS e2e run, where Apple ships no WKWebView
+# driver. Never in a shipped build (see the `webdriver` feature below).
+tauri-plugin-webdriver = { version = "0.1", optional = true }
 serde.workspace = true
 serde_json.workspace = true
 async-trait.workspace = true
@@ -94,3 +97,6 @@ default = []
 # Pulls in tauri-plugin-devtools. Off by default: it enables tauri's `tracing` feature, which can
 # deadlock the app on concurrent emits. `cargo xtask dev` adds it when `MIO_DEVTOOLS=1`.
 devtools = ["dep:tauri-plugin-devtools"]
+# Pulls in tauri-plugin-webdriver, which serves WebDriver on a fixed local port with no authentication.
+# Only the e2e harness enables it, and only on macOS; `lib.rs` also gates it on `debug_assertions`.
+webdriver = ["dep:tauri-plugin-webdriver"]

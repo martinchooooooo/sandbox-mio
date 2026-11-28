@@ -1,7 +1,9 @@
 name: ci-linux
 
 # Proves the app builds and runs on Linux: one light-tier spec against the mock backend on a hosted
-# Ubuntu runner. Separate from ci.yml so it can iterate without spending Windows runner minutes.
+# Ubuntu runner. Separate from ci.yml so it can iterate without spending Windows runner minutes. The
+# toolchain setup and the run-and-diagnose sequence are the local actions in .github/actions/, shared
+# with ci.yml and ci-macos.yml.
 on:
   push:
     branches: [ci-linux]
@@ -24,9 +26,6 @@ jobs:
     name: e2e light spec (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    env:
-      # One spec while Linux support is new; drop to run the whole light tier.
-      MIO_SPEC: sandbox-list-ui
     steps:
       - uses: actions/checkout@v4
 
@@ -39,35 +38,13 @@ jobs:
             libssl-dev libxdo-dev build-essential pkg-config \
             webkit2gtk-driver xvfb
 
-      - uses: pnpm/action-setup@v4
+      - uses: ./.github/actions/setup-build-env
         with:
-          version: 11.9.0
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
           # tauri-driver is a `cargo install`, cached with ~/.cargo/bin.
-          cache-bin: true
+          cache-bin: "true"
 
-      # `cargo xtask` compiles the std-only xtask package on first use (alias in .cargo/config.toml).
-      - name: cargo xtask ci e2e-light
-        run: cargo xtask ci e2e-light
-
-      - name: cargo xtask ci diagnostics
-        if: failure() || cancelled()
-        run: cargo xtask ci diagnostics
-
-      - uses: actions/upload-artifact@v4
-        if: failure() || cancelled()
+      - uses: ./.github/actions/e2e-light
         with:
-          name: e2e-light-linux-diagnostics
-          path: e2e-diagnostics/
-          if-no-files-found: ignore
-          retention-days: 14
+          artifact-name: e2e-light-linux-diagnostics
+          # One spec while Linux support is new; drop to run the whole light tier.
+          spec: sandbox-list-ui

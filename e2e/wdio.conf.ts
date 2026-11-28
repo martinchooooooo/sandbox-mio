@@ -154,11 +154,15 @@ let driver: ChildProcess | undefined;
 let exit = false;
 
 const IS_WINDOWS = process.platform === "win32";
+const IS_MACOS = process.platform === "darwin";
 const ext = IS_WINDOWS ? ".exe" : "";
 const APP_EXE = path.resolve(__dirname, `../src-tauri/target/debug/sandbox-mio${ext}`);
 // Windows drives WebView2 through msedgedriver directly; Linux goes through tauri-driver, which
-// fronts the system WebKitWebDriver on a second ("native") port.
-const DRIVER_NAME = IS_WINDOWS ? "msedgedriver" : "tauri-driver";
+// fronts the system WebKitWebDriver on a second ("native") port. macOS has no WKWebView driver, so
+// the app embeds one (the `webdriver` Cargo feature, built in below) and tauri-webdriver launches the
+// app and proxies to it; its native port is fixed in the plugin, so one macOS run per host at a time.
+const DRIVER_NAME = IS_WINDOWS ? "msedgedriver" : IS_MACOS ? "tauri-webdriver" : "tauri-driver";
+const MACOS_NATIVE_PORT = 4445;
 
 // Repeated or comma-separated CLI flag values in either form (`--spec a --spec b`, `--spec a,b`,
 // `--spec=a,b`). The equals form must parse too, or IS_LIGHT_RUN below silently reads false.
@@ -230,7 +234,8 @@ export const config: WebdriverIO.Config = {
         } as WebdriverIO.Capabilities)
       : ({
           maxInstances: 1,
-          // tauri-driver translates this into WebKitWebDriver's own launch options.
+          // tauri-driver translates this into WebKitWebDriver's own launch options; tauri-webdriver
+          // reads the same key to launch the app.
           "tauri:options": { application: APP_EXE },
         } as WebdriverIO.Capabilities),
   ],
@@ -361,7 +366,8 @@ export const config: WebdriverIO.Config = {
       "pnpm",
       // `--no-default-features` is a cargo flag, not a tauri one: it must come after `--` or the
       // tauri CLI rejects it as an unexpected argument.
-      ["tauri", "build", "--debug", "--no-bundle", "--", "--no-default-features"],
+      // macOS adds the embedded WebDriver server, the only way a driver reaches its WKWebView.
+      ["tauri", "build", "--debug", "--no-bundle", "--", "--no-default-features", ...(IS_MACOS ? ["--features", "webdriver"] : [])],
       {
         cwd: path.resolve(__dirname, ".."),
         stdio: "inherit",
@@ -497,7 +503,8 @@ const stripAnsi = (s: string) => s.replace(/\x1B\[[0-9;]*[A-Za-z]/g, "");
 const APP_LAUNCH_TIMEOUT_MS = 30000;
 
 // The main webview's `WebviewUrl::App` address (`create_main_window` in src-tauri/src/workspace/mod.rs);
-// on Windows it becomes `https://` if that webview opts into the https scheme.
+// on Windows it becomes `https://` if that webview opts into the https scheme. WKWebView on macOS uses
+// the same `tauri://` scheme as WebKitGTK.
 const APP_URL = IS_WINDOWS ? "http://tauri.localhost/" : "tauri://localhost/";
 // The app navigates within milliseconds of the driver attaching, so a window still blank after this
 // has lost that navigation rather than not started it.
@@ -602,6 +609,7 @@ async function waitForDriverReady(
 //
 // On Windows msedgedriver is spawned directly rather than through tauri-driver, for the port-retry
 // control below. On Linux tauri-driver is the only way in; its native port comes from the same window.
+// On macOS tauri-webdriver is, and its native port is the plugin's fixed one.
 //
 // Allocation lives here, not in onPrepare, because this hook owns the config the WebdriverIO
 // session is built from: a retry that rebinds the driver to a different port must move the client
@@ -628,7 +636,9 @@ async function spawnDriver(
     let spawnFailure: string | undefined;
     const [driverBin, driverArgs]: [string, string[]] = IS_WINDOWS
       ? [path.resolve(__dirname, "..", "tools", "msedgedriver.exe"), [`--port=${driverPort}`]]
-      : ["tauri-driver", ["--port", String(driverPort), "--native-port", String(await allocateDriverPort(driverPort))]];
+      : IS_MACOS
+        ? ["tauri-webdriver", ["--port", String(driverPort), "--native-port", String(MACOS_NATIVE_PORT)]]
+        : ["tauri-driver", ["--port", String(driverPort), "--native-port", String(await allocateDriverPort(driverPort))]];
     if (IS_WINDOWS && ON_GITHUB_ACTIONS) {
       // Records the WebView2 launch and why a session failed, which the runner otherwise loses.
       fs.mkdirSync(DIAG_DIR, { recursive: true });
