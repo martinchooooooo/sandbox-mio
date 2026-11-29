@@ -11,6 +11,7 @@ approximate. New entries go on top.
 * **Implement** [settings-atomic-writes](settings-atomic-writes/index.md): `update_settings` applies typed field changes under a lock and saves by temp-file rename; the four frontend read-modify-write paths and the `setSettings` wrapper are removed
 * **Create** [settings-atomic-writes](settings-atomic-writes/index.md): planned; a locked `update_settings` command applies typed field changes and saves via temp-file rename, replacing every frontend read-modify-write of `settings.json`
 * **Create** [settings-ux](settings-ux/index.md): planned; the Settings page becomes plain-language titled cards (look and language, engine, resource usage, "Something not working?") that save on change, with technical controls under "For those who know" and a confirmation before the machine reset that deletes every sandbox
+* **Create** [macos-bundled-podman](macos-bundled-podman/index.md): idea; bundle the Podman client, vfkit and gvproxy from the official macOS installer into the macOS app, and bring up a Podman machine on macOS without WSL
 
 ## 2026-11-26
 

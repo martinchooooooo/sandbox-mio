@@ -19,6 +19,7 @@
 
 * [chat-mcp-learning](chat-mcp-learning/index.md) - A built-in offline demo MCP server and MCP visibility in the native chat (server badges on tool calls, a tools popover), so users can learn what an MCP server does with the local model.
 * [cloud-sandboxes](cloud-sandboxes/index.md) - Top-level Cloud Sandboxes nav panel for administering remote Podman hosts, including Oracle Cloud and Google Cloud provisioning.
+* [macos-bundled-podman](macos-bundled-podman/index.md) - Bundle the Podman client, vfkit and gvproxy into the macOS app, as the Windows build does, and let the app bring up a Podman machine on macOS without WSL.
 * [mcp-servers](mcp-servers/index.md) - An app-wide library of MCP servers, added by pasting a URL or README snippet and switched on per sandbox, rendered into the native MCP config of Claude Code, OpenCode and pi so Paseo, the terminal and the native chat all use them.
 
 ## implemented
