@@ -10,7 +10,6 @@
 * [onboarding-story](onboarding-story/index.md) - Illustrated onboarding book inside the welcome flow, extensible by chapter, with first-run setup running in the background and reported through the activity center.
 * [retro-ui-migration](retro-ui-migration/index.md) - Re-skin the UI primitives with the retro-ui-svelte registry (Sunset Orange, rounded).
 * [sandbox-resource-monitor](sandbox-resource-monitor/index.md) - Sample each local sandbox's CPU and memory, show a discrete health indicator with a restart hint, and keep a local usage history that tells the maintainer whether sandboxes need more default memory.
-* [settings-ux](settings-ux/index.md) - Rework the Settings page into the plain-language, card-based style of the redesigned dashboard, Models page and onboarding, so a non-technical user can understand and change every setting it shows.
 
 ## planned
 
@@ -71,6 +70,7 @@
 * [sandbox-runtime-management](sandbox-runtime-management/index.md) - Record installed software with mise and reproduce it on a remote host at deploy.
 * [scriptable-mock-backend](scriptable-mock-backend/index.md) - Runtime-scriptable mocks so light e2e specs can simulate failures and non-happy states.
 * [settings-atomic-writes](settings-atomic-writes/index.md) - Make every write to settings.json an atomic, field-level change applied by the backend, so concurrent writers across the app can no longer overwrite each other's settings.
+* [settings-ux](settings-ux/index.md) - Rework the Settings page into the plain-language, card-based style of the redesigned dashboard, Models page and onboarding, so a non-technical user can understand and change every setting it shows.
 * [shared-agent-auth](shared-agent-auth/index.md) - Host-side credential store so an agent login is done once and reused across sandboxes.
 * [techdebt-sweep](techdebt-sweep/index.md) - Resolve the open tech debt found by the 2026-11-07 audit: msb build locks, duplicated Podman bring-up, the legacy relay path, secrets on disk and in logs, unbounded calls.
 * [unified-sidebar-nav](unified-sidebar-nav/index.md) - One persistent left sidebar replaces the top page tabs and the multi-sandbox switcher bar, pages use the full content area, and navigation labels speak plain language.

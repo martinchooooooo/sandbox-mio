@@ -55,7 +55,7 @@ Every setting saves the moment it changes; the page has no Save button. After a 
 
 ## Implemented: Phase A: Copy Module and Save Helper
 
-- `src/lib/settings/copy.ts` (new): every new visible string from the tables above, as functions or getters so locale changes re-render. `TODO(i18n)` header in the style of `src/lib/agent-chat/anatomy-copy.ts`. Language display names are a `Record<Locale, string>` of endonyms. They are not translated.
+- `src/lib/settings/copy.ts` (new, deleted in Phase D): every new visible string from the tables above, as functions or getters so locale changes re-render. `TODO(i18n)` header in the style of `src/lib/agent-chat/anatomy-copy.ts`. Language display names are a `Record<Locale, string>` of endonyms. They are not translated.
 - `src/lib/settings/settings.svelte.ts` (new): `updateSettings(patch: Partial<AppSettings>)`, which re-reads, merges and writes. The `loaded` comment from the current page moves here.
 - Verification: `pnpm check`.
 
@@ -74,10 +74,13 @@ Every setting saves the moment it changes; the page has no Save button. After a 
 - Add one light assertion: choosing a theme sets `data-theme-choice` as selected, and choosing a locale marks that language's button as selected after the reload. Restore the original theme and locale afterwards.
 - Verification: `cargo xtask e2e light` for the settings, local-llm and sidebar-navigation specs, then the whole light tier.
 
-## Phase D: Paraglide (after user approval)
+## Implemented: Phase D: Paraglide
 
-- Move `src/lib/settings/copy.ts` and the `ResourceUsageCard.svelte` literals into `settings_*` keys in `messages/en.json`, mirrored into `messages/de.json` and `messages/ru.json`. Delete keys the page no longer uses.
-- Verification: `pnpm check`, `cargo xtask e2e light`, `cargo xtask docs`.
+- `messages/en.json`, `messages/de.json`, `messages/ru.json`: the settings copy is `settings_*` keys, identical key set in all three files (72 keys each). 18 superseded `settings_*` keys were removed. Eight existing keys kept their wording (`settings_title`, `settings_theme_label`, `settings_language_label`, the GPU-layer and context-size labels and placeholders, and `settings_debugging_restart_onboarding_force_confirm`). `settings_advanced` and `settings_save` stay because `AdvancedSection` and the credentials page use them. German uses "du", as the Models page does; Russian uses formal "вы".
+- `copy.ts` is deleted. Components call `m.settings_*()` at render time, so locale changes re-render. Visible English wording is unchanged from the pre-Paraglide page.
+- Language endonyms (English, Deutsch, Русский) are a plain map in `AppearanceCard.svelte`, not translated. "Microsoft Foundry Local" stays a literal in `EngineCard.svelte` as a product name.
+- `settings_usage_busy` is a plural match (`countPlural`); Russian uses the one/few/many/other forms.
+- Verification: `pnpm check` 0 errors, 0 warnings. `cargo xtask e2e light` 27 of 27 spec files passed. `cargo xtask docs` 0 errors.
 
 ## Common Gotchas
 
@@ -90,3 +93,4 @@ Every setting saves the moment it changes; the page has no Save button. After a 
 | An e2e spec asserts `document.documentElement.lang` after a language switch and finds a stale value | `%lang%` in `src/app.html` is filled only by the server hook, which the static build never runs | Assert the selected `data-locale-choice` button instead |
 | Language buttons render in the wrong language after a switch | Paraglide's `setLocale()` reloads the page by default | Expected. Do not add state that must survive the switch. |
 | An e2e spec cannot find the engine buttons | They used to sit inside the tuning disclosure | The engine cards are visible now. Only `stepTitles()` and the tuning fields need the disclosure expanded. |
+| `pnpm check` reports `Property 'settings_…' does not exist` after a messages edit | `svelte-kit sync` does not regenerate `src/lib/paraglide/` (gitignored), so the compiled message module is stale | Run `pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy cookie baseLocale`, then `pnpm check` |

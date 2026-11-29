@@ -21,7 +21,6 @@
     import RuntimeSteps from "$lib/models/RuntimeSteps.svelte";
     import { PAGE as MODELS_PAGE } from "$lib/models/copy";
     import type { EngineKind, MachineSpecs, SetupStep } from "$lib/models/types";
-    import { ENGINE, PAGE } from "./copy";
     import { createSettingsSaver } from "./settings.svelte";
 
     const CHOICES = [
@@ -31,15 +30,21 @@
 
     const choiceCopy = {
         llama: {
-            title: () => ENGINE.builtInTitle,
-            detail: () => ENGINE.builtInDetail,
-            explainer: () => ({ title: ENGINE.builtInExplainerTitle, body: ENGINE.builtInExplainerBody }),
+            title: () => m.settings_engine_builtin_title(),
+            detail: () => m.settings_engine_builtin_detail(),
+            explainer: () => ({
+                title: m.settings_engine_builtin_explainer_title(),
+                body: m.settings_engine_builtin_explainer_body(),
+            }),
         },
         foundry: {
             // Product name, not translated.
             title: () => "Microsoft Foundry Local",
-            detail: () => ENGINE.foundryDetail,
-            explainer: () => ({ title: ENGINE.foundryExplainerTitle, body: ENGINE.foundryExplainerBody }),
+            detail: () => m.settings_engine_foundry_detail(),
+            explainer: () => ({
+                title: m.settings_engine_foundry_explainer_title(),
+                body: m.settings_engine_foundry_explainer_body(),
+            }),
         },
     } satisfies Record<EngineKind, unknown>;
 
@@ -85,7 +90,7 @@
         // Text the browser cannot parse as a number also reads back as an empty field.
         const valid = !e.currentTarget.validity.badInput && (value === null || (Number.isInteger(value) && value >= 0 && value <= U32_MAX));
         if (!valid) {
-            tuningSaver.reject(ENGINE.invalidNumber);
+            tuningSaver.reject(m.settings_engine_invalid_number());
             return;
         }
         tuningSaver.save({ kind: field, value });
@@ -132,15 +137,15 @@
 <Card.Root data-engine-card>
     <Card.Header>
         <div class="flex items-center gap-1">
-            <Card.Title class="mb-0">{ENGINE.title}</Card.Title>
+            <Card.Title class="mb-0">{m.settings_engine_title()}</Card.Title>
             <Explainer
-                title={ENGINE.engineExplainerTitle}
-                body={ENGINE.engineExplainerBody}
+                title={m.settings_engine_what_title()}
+                body={m.settings_engine_what_body()}
                 data-explainer="engine"
                 contentProps={{ "data-explainer-card": "engine" }}
             />
         </div>
-        <Card.Description>{ENGINE.description}</Card.Description>
+        <Card.Description>{m.settings_engine_description()}</Card.Description>
     </Card.Header>
     <Card.Content class="flex flex-col gap-4">
         <div class="@container">
@@ -181,15 +186,15 @@
                         {#if choice.id === "foundry"}
                             <div class="flex items-center gap-3 px-4 pb-4 text-sm" data-foundry-status>
                                 {#if specs === undefined}
-                                    <span class="text-muted-foreground">{ENGINE.checking}</span>
+                                    <span class="text-muted-foreground">{m.settings_engine_checking()}</span>
                                 {:else if specs?.foundryInstalled}
-                                    <span class="text-emerald-600 dark:text-emerald-400">{ENGINE.installed}</span>
+                                    <span class="text-emerald-600 dark:text-emerald-400">{m.settings_engine_installed()}</span>
                                 {:else if specs?.foundryInstallable}
                                     <Button size="sm" data-foundry-install loading={installing} disabled={installing} onclick={installFoundry}>
-                                        {installing ? ENGINE.installing : ENGINE.install}
+                                        {installing ? m.settings_engine_installing() : m.settings_engine_install()}
                                     </Button>
                                 {:else}
-                                    <span class="text-amber-600 dark:text-amber-400">{ENGINE.unavailable}</span>
+                                    <span class="text-amber-600 dark:text-amber-400">{m.settings_engine_unavailable()}</span>
                                 {/if}
                             </div>
                         {/if}
@@ -198,12 +203,12 @@
             </div>
         </div>
         {#if engineSaver.saved}
-            <span class="animate-fade-in text-sm text-emerald-600 dark:text-emerald-400" data-saved>{PAGE.saved}</span>
+            <span class="animate-fade-in text-sm text-emerald-600 dark:text-emerald-400" data-saved>{m.settings_saved()}</span>
         {/if}
 
-        <AdvancedSection label={PAGE.forThoseWhoKnow} data-advanced-section="tuning">
+        <AdvancedSection label={m.settings_for_those_who_know()} data-advanced-section="tuning">
             <Field.Group>
-                <p class="text-muted-foreground text-sm">{ENGINE.tuningNote}</p>
+                <p class="text-muted-foreground text-sm">{m.settings_engine_tuning_note()}</p>
                 {#if engine === "llama"}
                     <Field.Field>
                         <Field.Label for="settings-gpu-layers">{m.settings_llama_gpu_layers()}</Field.Label>
@@ -230,7 +235,7 @@
                         />
                     </Field.Field>
                     {#if tuningSaver.saved}
-                        <span class="animate-fade-in text-sm text-emerald-600 dark:text-emerald-400" data-saved>{PAGE.saved}</span>
+                        <span class="animate-fade-in text-sm text-emerald-600 dark:text-emerald-400" data-saved>{m.settings_saved()}</span>
                     {/if}
                 {/if}
                 <Field.Field>
@@ -239,7 +244,7 @@
                 </Field.Field>
                 {#if installLog.length > 0}
                     <Field.Field>
-                        <Field.Label>{ENGINE.installOutput}</Field.Label>
+                        <Field.Label>{m.settings_engine_install_output()}</Field.Label>
                         <div class="text-muted-foreground max-h-32 overflow-auto font-mono text-xs">
                             {#each installLog as line, i (i)}<div>{line}</div>{/each}
                         </div>

@@ -15,7 +15,6 @@
     import { refreshSandboxState, sandboxesList } from "$lib/sandbox/state.svelte";
     import { FIRST_SANDBOX } from "$lib/onboarding/handoff.svelte";
     import { closeSandbox } from "$lib/workspace/navigation.svelte";
-    import { PAGE, TROUBLESHOOTING } from "./copy";
 
     const action = createActionRunner();
 
@@ -52,14 +51,14 @@
 
 <Card.Root data-troubleshooting>
     <Card.Header>
-        <Card.Title>{TROUBLESHOOTING.title}</Card.Title>
-        <Card.Description>{TROUBLESHOOTING.description}</Card.Description>
+        <Card.Title>{m.settings_trouble_title()}</Card.Title>
+        <Card.Description>{m.settings_trouble_description()}</Card.Description>
     </Card.Header>
     <Card.Content class="flex flex-col gap-4">
         <section class="flex flex-col gap-2">
-            <Text as="h4" class="m-0">{TROUBLESHOOTING.repairTitle}</Text>
-            <p class="m-0 text-sm font-medium">{TROUBLESHOOTING.repairQuestion}</p>
-            <p class="text-muted-foreground m-0 text-sm">{TROUBLESHOOTING.repairBody}</p>
+            <Text as="h4" class="m-0">{m.settings_trouble_repair_title()}</Text>
+            <p class="m-0 text-sm font-medium">{m.settings_trouble_repair_question()}</p>
+            <p class="text-muted-foreground m-0 text-sm">{m.settings_trouble_repair_body()}</p>
             <div class="flex flex-wrap items-center gap-3">
                 <Button
                     data-reset-podman-machine
@@ -67,9 +66,9 @@
                     loading={action.busy === "reset-podman-machine"}
                     disabled={action.busy !== null}
                     onclick={() => (confirmingRepair = true)}
-                >{TROUBLESHOOTING.repairButton}</Button>
+                >{m.settings_trouble_repair_button()}</Button>
                 {#if repaired}
-                    <p data-reset-podman-machine-done class="animate-fade-in m-0 text-sm text-emerald-600 dark:text-emerald-400">{TROUBLESHOOTING.repairDone}</p>
+                    <p data-reset-podman-machine-done class="animate-fade-in m-0 text-sm text-emerald-600 dark:text-emerald-400">{m.settings_trouble_repair_done()}</p>
                 {/if}
             </div>
         </section>
@@ -77,8 +76,8 @@
         <Separator />
 
         <section class="flex flex-col gap-2">
-            <Text as="h4" class="m-0">{TROUBLESHOOTING.tourTitle}</Text>
-            <p class="text-muted-foreground m-0 text-sm">{TROUBLESHOOTING.tourBody}</p>
+            <Text as="h4" class="m-0">{m.settings_trouble_tour_title()}</Text>
+            <p class="text-muted-foreground m-0 text-sm">{m.settings_trouble_tour_body()}</p>
             <div class="flex items-center gap-3">
                 <Switch
                     id="restart-onboarding-delete-sandbox"
@@ -87,7 +86,7 @@
                     onCheckedChange={(v) => (deleteFirstSandbox = v)}
                 />
                 <Label for="restart-onboarding-delete-sandbox">
-                    {TROUBLESHOOTING.tourDeleteSandbox(FIRST_SANDBOX)}
+                    {m.settings_trouble_tour_delete_sandbox({ name: FIRST_SANDBOX })}
                 </Label>
             </div>
             <div>
@@ -97,14 +96,14 @@
                     loading={action.busy === "restart-onboarding"}
                     disabled={action.busy !== null}
                     onclick={restartTour}
-                >{TROUBLESHOOTING.tourButton}</Button>
+                >{m.settings_trouble_tour_button()}</Button>
             </div>
         </section>
 
         {#if action.error}<p class="text-destructive m-0 text-sm">{action.error}</p>{/if}
 
-        <AdvancedSection label={PAGE.forThoseWhoKnow} data-advanced-section="troubleshooting">
-            <p class="text-muted-foreground m-0 text-sm">{TROUBLESHOOTING.technical}</p>
+        <AdvancedSection label={m.settings_for_those_who_know()} data-advanced-section="troubleshooting">
+            <p class="text-muted-foreground m-0 text-sm">{m.settings_trouble_technical()}</p>
         </AdvancedSection>
     </Card.Content>
 </Card.Root>
@@ -112,13 +111,13 @@
 <Dialog.Root bind:open={confirmingRepair}>
     <Dialog.Content data-reset-podman-machine-dialog>
         <Dialog.Header>
-            <Dialog.Title>{TROUBLESHOOTING.dialogTitle}</Dialog.Title>
-            <Dialog.Description>{TROUBLESHOOTING.dialogBody}</Dialog.Description>
+            <Dialog.Title>{m.settings_trouble_repair_dialog_title()}</Dialog.Title>
+            <Dialog.Description>{m.settings_trouble_repair_dialog_body()}</Dialog.Description>
         </Dialog.Header>
         <Dialog.Footer>
             <Button variant="outline" onclick={() => (confirmingRepair = false)}>{m.projects_cancel()}</Button>
             <Button variant="destructive" data-reset-podman-machine-confirm disabled={action.busy !== null} onclick={repairSandboxes}>
-                {TROUBLESHOOTING.dialogConfirm}
+                {m.settings_trouble_repair_dialog_confirm()}
             </Button>
         </Dialog.Footer>
     </Dialog.Content>

@@ -6,19 +6,25 @@
     import * as Card from "$lib/components/ui/card";
     import { m } from "$lib/paraglide/messages.js";
     import { getLocale, locales, setLocale } from "$lib/paraglide/runtime.js";
-    import { APPEARANCE, LANGUAGE_NAMES, THEME_NAMES } from "./copy";
 
     const THEMES = [
-        { id: "light", icon: SunIcon },
-        { id: "dark", icon: MoonIcon },
-        { id: "system", icon: ComputerIcon },
+        { id: "light", icon: SunIcon, label: () => m.settings_theme_light() },
+        { id: "dark", icon: MoonIcon, label: () => m.settings_theme_dark() },
+        { id: "system", icon: ComputerIcon, label: () => m.settings_theme_system() },
     ] as const;
+
+    // Language endonyms: each language in its own name, deliberately not translated.
+    const LANGUAGE_NAMES: Record<(typeof locales)[number], string> = {
+        en: "English",
+        de: "Deutsch",
+        ru: "Русский",
+    };
 </script>
 
 <Card.Root data-appearance>
     <Card.Header>
-        <Card.Title>{APPEARANCE.title}</Card.Title>
-        <Card.Description>{APPEARANCE.description}</Card.Description>
+        <Card.Title>{m.settings_appearance_title()}</Card.Title>
+        <Card.Description>{m.settings_appearance_description()}</Card.Description>
     </Card.Header>
     <Card.Content class="flex flex-col gap-5">
         <div class="flex flex-col gap-2">
@@ -34,7 +40,7 @@
                         onclick={() => setMode(theme.id)}
                     >
                         <HugeiconsIcon icon={theme.icon} />
-                        {THEME_NAMES[theme.id]}
+                        {theme.label()}
                     </Button>
                 {/each}
             </div>
