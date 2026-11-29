@@ -246,9 +246,16 @@ fn mutagen_target() -> MutagenTarget {
     MutagenTarget { triple: format!("{arch}-{triple_tail}"), exe, os, arch: mutagen_arch, archive_ext, sha256 }
 }
 
+/// File name of the Mutagen sidecar [`fetch_mutagen`] stages for this host, in
+/// `src-tauri/binaries` (`mutagen-<target-triple>[.exe]`, the name Tauri's `externalBin` resolves).
+pub(crate) fn mutagen_sidecar_name() -> String {
+    let MutagenTarget { triple, exe, .. } = mutagen_target();
+    format!("mutagen-{triple}{exe}")
+}
+
 pub(crate) fn fetch_mutagen() {
     let MutagenTarget { triple, exe, os, arch: mutagen_arch, archive_ext, sha256 } = mutagen_target();
-    let dest = binaries_dir().join(format!("mutagen-{triple}{exe}"));
+    let dest = binaries_dir().join(mutagen_sidecar_name());
     let agents_dest = binaries_dir().join("mutagen-agents.tar.gz");
     if already_staged("mutagen", MUTAGEN_VERSION, dest.exists() && agents_dest.exists(), "Mutagen sidecar", &dest) {
         return;

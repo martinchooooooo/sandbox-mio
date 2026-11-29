@@ -8,8 +8,8 @@ use std::{
 };
 
 use crate::binaries::{
-    fetch_llama, fetch_mutagen, fetch_podman, record_staged_version_in, staged_version,
-    LLAMA_VERSION, MUTAGEN_VERSION, PODMAN_VERSION,
+    fetch_llama, fetch_mutagen, fetch_podman, mutagen_sidecar_name, record_staged_version_in,
+    staged_version, LLAMA_VERSION, MUTAGEN_VERSION, PODMAN_VERSION,
 };
 use crate::exec::{run, try_run};
 use crate::paths::root_dir;
@@ -85,31 +85,33 @@ struct AssetGroup {
     fetch: fn(),
 }
 
+/// The groups this host stages, mirroring `fetch_bundled_binaries`: Mutagen everywhere, llama.cpp and
+/// Podman on Windows only (elsewhere the app uses the system `podman`, and no engine is bundled).
 fn asset_groups() -> Vec<AssetGroup> {
-    let mutagen_exe = format!("mutagen-{}-pc-windows-msvc.exe", env::consts::ARCH);
-    vec![
-        AssetGroup {
-            key: "mutagen",
-            version: MUTAGEN_VERSION,
-            sentinel: "mutagen-agents.tar.gz",
-            paths: vec!["mutagen-agents.tar.gz".into(), mutagen_exe],
-            fetch: fetch_mutagen,
-        },
-        AssetGroup {
+    let mut groups = vec![AssetGroup {
+        key: "mutagen",
+        version: MUTAGEN_VERSION,
+        sentinel: "mutagen-agents.tar.gz",
+        paths: vec!["mutagen-agents.tar.gz".into(), mutagen_sidecar_name()],
+        fetch: fetch_mutagen,
+    }];
+    if cfg!(windows) {
+        groups.push(AssetGroup {
             key: "llama",
             version: LLAMA_VERSION,
             sentinel: "llama/llama-server.exe",
             paths: vec!["llama".into()],
             fetch: fetch_llama,
-        },
-        AssetGroup {
+        });
+        groups.push(AssetGroup {
             key: "podman",
             version: PODMAN_VERSION,
             sentinel: "podman/podman.exe",
             paths: vec!["podman".into()],
             fetch: fetch_podman,
-        },
-    ]
+        });
+    }
+    groups
 }
 
 /// Stages `tools/msedgedriver.exe` and all of `src-tauri/binaries/` into `target` (defaulting to
@@ -137,25 +139,29 @@ pub(crate) fn setup_worktree(target: Option<String>) {
 
     let siblings = sibling_worktrees(&target_root);
 
-    let target_tools = target_root.join("tools");
-    match siblings
-        .iter()
-        .map(|s| s.join("tools").join("msedgedriver.exe"))
-        .find(|p| p.exists())
-    {
-        Some(src) => link_or_copy(&src, &target_tools.join("msedgedriver.exe")),
-        None => {
-            // `setup_e2e()` installs msedgedriver-tool into ~/.cargo/bin globally, so a missing
-            // sibling is a fetch away rather than a dead end — mirroring how the binaries groups
-            // below fall back to their own `fetch_*`.
-            fs::create_dir_all(&target_tools).unwrap();
-            println!("no sibling worktree has tools/msedgedriver.exe staged; fetching it directly");
-            if !try_run(target_tools, "msedgedriver-tool.exe", &[]) {
-                println!(
-                    "could not run msedgedriver-tool.exe; run `cargo xtask e2e --setup` \
-                     in {} to install it and fetch the driver",
-                    target_root.display()
-                );
+    // Only Windows stages a driver into `tools/`: Linux and macOS drive the app through
+    // `tauri-driver` / `tauri-webdriver`, installed globally by `e2e --setup`.
+    if cfg!(windows) {
+        let target_tools = target_root.join("tools");
+        match siblings
+            .iter()
+            .map(|s| s.join("tools").join("msedgedriver.exe"))
+            .find(|p| p.exists())
+        {
+            Some(src) => link_or_copy(&src, &target_tools.join("msedgedriver.exe")),
+            None => {
+                // `setup_e2e()` installs msedgedriver-tool into ~/.cargo/bin globally, so a missing
+                // sibling is a fetch away rather than a dead end — mirroring how the binaries groups
+                // below fall back to their own `fetch_*`.
+                fs::create_dir_all(&target_tools).unwrap();
+                println!("no sibling worktree has tools/msedgedriver.exe staged; fetching it directly");
+                if !try_run(target_tools, "msedgedriver-tool.exe", &[]) {
+                    println!(
+                        "could not run msedgedriver-tool.exe; run `cargo xtask e2e --setup` \
+                         in {} to install it and fetch the driver",
+                        target_root.display()
+                    );
+                }
             }
         }
     }

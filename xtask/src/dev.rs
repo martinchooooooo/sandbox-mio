@@ -52,7 +52,7 @@ const LOCKED_ASIDE_MARKER: &str = ".locked-aside-";
 /// The copy restored in its place is unlocked, so tauri-build can overwrite it. Earlier asides are
 /// deleted once their holder has exited.
 fn move_aside_locked_dev_files() {
-    let mut candidates = vec![debug_dir().join(if cfg!(windows) { "mutagen.exe" } else { "mutagen" })];
+    let mut candidates = vec![debug_dir().join(format!("mutagen{}", env::consts::EXE_SUFFIX))];
     let resource_dirs = ["podman", "llama"].map(|d| debug_dir().join(d));
     for dir in std::iter::once(debug_dir()).chain(resource_dirs.iter().cloned()) {
         let Ok(entries) = fs::read_dir(&dir) else { continue };
@@ -133,6 +133,10 @@ fn kill_stale_dev_processes() {
 /// under `tauri dev`, mirroring `stage_llama`. Skipped with a warning when not staged in the repo
 /// (see `src-tauri/binaries/podman/README.md`).
 fn stage_podman() {
+    // Podman is bundled on Windows only; elsewhere the app runs the system `podman`.
+    if !cfg!(windows) {
+        return;
+    }
     let src = binaries_dir().join("podman");
     if !src.join("podman.exe").exists() {
         println!(
@@ -158,9 +162,13 @@ fn stage_podman() {
 /// (large, un-versioned) Vulkan release still runs; local inference then fails at sidecar
 /// resolution with a clear path. See `src-tauri/binaries/llama/README.md`.
 fn stage_llama() {
-    let exe_name = if cfg!(windows) { "llama-server.exe" } else { "llama-server" };
+    // The llama.cpp Vulkan engine is bundled on Windows only (`tauri.linux.conf.json` and
+    // `tauri.macos.conf.json` drop it), so there is nothing to stage elsewhere.
+    if !cfg!(windows) {
+        return;
+    }
     let src = binaries_dir().join("llama");
-    if !src.join(exe_name).exists() {
+    if !src.join("llama-server.exe").exists() {
         println!(
             "llama-server not staged at {}; local inference will fail at sidecar resolution. \
              Stage the llama.cpp Vulkan release there per src-tauri/binaries/llama/README.md.",
@@ -257,7 +265,8 @@ fn run_dev_directly() {
         run(root_dir().join("src-tauri"), "cargo", cargo_args);
     }
 
-    let exe = debug_dir().join("sandbox-mio.exe");
+    // `EXE_SUFFIX` is `.exe` on Windows and empty on macOS/Linux.
+    let exe = debug_dir().join(format!("sandbox-mio{}", env::consts::EXE_SUFFIX));
     // Not `run`/`try_run`: the app's own exit status must not panic the tool.
     // stdin to the null device, stdout/stderr left inherited so dev output still reaches the
     // terminal: keeps the launching console's (possibly wedged) stdin handle out of the app's own
