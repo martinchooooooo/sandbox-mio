@@ -70,6 +70,7 @@
 * [sandbox-list-create](sandbox-list-create/index.md) - Inline create-sandbox item at the bottom of the sandbox list, with an existing-folder option.
 * [sandbox-runtime-management](sandbox-runtime-management/index.md) - Record installed software with mise and reproduce it on a remote host at deploy.
 * [scriptable-mock-backend](scriptable-mock-backend/index.md) - Runtime-scriptable mocks so light e2e specs can simulate failures and non-happy states.
+* [settings-atomic-writes](settings-atomic-writes/index.md) - Make every write to settings.json an atomic, field-level change applied by the backend, so concurrent writers across the app can no longer overwrite each other's settings.
 * [shared-agent-auth](shared-agent-auth/index.md) - Host-side credential store so an agent login is done once and reused across sandboxes.
 * [techdebt-sweep](techdebt-sweep/index.md) - Resolve the open tech debt found by the 2026-11-07 audit: msb build locks, duplicated Podman bring-up, the legacy relay path, secrets on disk and in logs, unbounded calls.
 * [unified-sidebar-nav](unified-sidebar-nav/index.md) - One persistent left sidebar replaces the top page tabs and the multi-sandbox switcher bar, pages use the full content area, and navigation labels speak plain language.

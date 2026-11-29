@@ -105,6 +105,7 @@ impl Bootstrap {
         app.manage(AuthSessionMap::default());
         app.manage(ActiveServer::default());
         app.manage(TaskRegistry::default());
+        app.manage(crate::settings::SettingsStore::default());
         app.manage(MachineSpecsCache::default());
         // After the registry, which the monitor samples through.
         let monitor = Arc::new(crate::resources::monitor::ResourceMonitor::default());

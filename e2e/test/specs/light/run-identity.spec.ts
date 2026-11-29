@@ -91,7 +91,7 @@ describe("Run identity — per-worktree isolation", () => {
     try {
       assert(
         fs.existsSync(settingsPath),
-        `${settingsPath} was not created by set_settings — MIO_SETTINGS_DIR is not reaching settings::save.`,
+        `${settingsPath} was not created by set_settings — MIO_SETTINGS_DIR is not reaching settings_path().`,
       );
       const onDisk = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
       assert.strictEqual(

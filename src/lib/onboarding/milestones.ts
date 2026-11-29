@@ -1,4 +1,4 @@
-import { getSettings, logMilestone, setSettings } from "$lib/api/app";
+import { logMilestone, updateSettings } from "$lib/api/app";
 
 // Webview start; the fallback zero point when the persisted first-open time cannot be read.
 const webviewStart = Date.now();
@@ -22,13 +22,15 @@ function log(name: Milestone, elapsedMs: number): void {
 function firstOpenTime(): Promise<number> {
     origin ??= (async () => {
         try {
-            const settings = await getSettings();
-            if (typeof settings.firstOpenedAtMs === "number") return settings.firstOpenedAtMs;
             const now = Date.now();
-            await setSettings({ ...settings, firstOpenedAtMs: now });
-            seen.add("app-first-open");
-            log("app-first-open", 0);
-            return now;
+            const settings = await updateSettings([{ kind: "firstOpenedAtMsIfUnset", value: now }]);
+            const first = settings.firstOpenedAtMs ?? now;
+            // The backend keeps an earlier clock; only the call that set it is the first open.
+            if (first === now) {
+                seen.add("app-first-open");
+                log("app-first-open", 0);
+            }
+            return first;
         } catch {
             return webviewStart;
         }

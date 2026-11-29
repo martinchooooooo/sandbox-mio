@@ -35,8 +35,8 @@ Every setting saves the moment it changes; the page has no Save button. After a 
 
 - Theme and language already apply instantly through `mode-watcher` and Paraglide and are not stored in `settings.json`. They keep that behaviour and show no "Saved" note.
 - The engine choice writes immediately on click. GPU layers and context size write on `change` (blur or Enter), not on every keystroke. An empty field writes `null`. A negative, fractional, too large or unparseable value is not written; the card shows a plain "Enter a whole number" error instead, since the Rust fields are `Option<u32>`.
-- Every write round-trips the whole object last read from `get_settings`, keeping the `loaded` pattern and its comment in the current page, because `set_settings` replaces the file. Re-read with `getSettings()` immediately before each write, as `writeCompleted()` in `src/lib/settings/onboarding.svelte.ts` does, so a write never reverts a field another part of the app changed after the page loaded (for example `chatLearningMode`).
-- The page-local save logic moves into `src/lib/settings/settings.svelte.ts` as an `updateSettings(patch)` helper, so the engine card and the tuning fields share one write path. The helper queues its writes, so two overlapping read-merge-writes cannot drop each other's field.
+- Every write goes to the backend as field-level changes through `update_settings`, which applies them to a fresh read of the file under a lock, so a write never reverts a field another part of the app changed (for example `chatLearningMode`). See [settings-atomic-writes](../settings-atomic-writes/02_dev.md).
+- The page-local save logic moves into `src/lib/settings/settings.svelte.ts` as `createSettingsSaver()`, so the engine card and the tuning fields share one save path and one "Saved" note. Ordering of overlapping writes is the backend's job ([settings-atomic-writes](../settings-atomic-writes/02_dev.md)).
 
 ## Resolved Decisions
 
@@ -83,9 +83,9 @@ Every setting saves the moment it changes; the page has no Save button. After a 
 
 | Gotcha | Cause | Fix |
 |---|---|---|
-| Saving the engine wipes `onboardingCompleted` or `chatLearningMode` | `set_settings` replaces the whole file | Always merge onto a fresh `getSettings()` result in `updateSettings()` |
+| Saving the engine wipes `onboardingCompleted` or `chatLearningMode` | A write replaced the whole file | Send only the changed field through `update_settings` ([settings-atomic-writes](../settings-atomic-writes/02_dev.md)) |
 | GPU-layer field saves half-typed values | Writing on `input` instead of `change` | Bind the write to `onchange` |
-| An engine click right after editing a tuning field loses the tuning value | Clicking blurs the field, so two read-merge-writes overlap and the later one writes the stale read | `updateSettings()` queues writes; keep every Settings write going through it |
+| An engine click right after editing a tuning field loses the tuning value | Clicking blurs the field, so two writes overlap | The backend applies each change under one lock ([settings-atomic-writes](../settings-atomic-writes/02_dev.md)); keep every Settings write going through `update_settings` |
 | A tuning field's handler throws `trim is not a function` | Svelte's `bind:value` on a number input yields a number or null, never a string | Hold the field as `number \| null` and check `validity.badInput` for unparseable text |
 | An e2e spec asserts `document.documentElement.lang` after a language switch and finds a stale value | `%lang%` in `src/app.html` is filled only by the server hook, which the static build never runs | Assert the selected `data-locale-choice` button instead |
 | Language buttons render in the wrong language after a switch | Paraglide's `setLocale()` reloads the page by default | Expected. Do not add state that must survive the switch. |

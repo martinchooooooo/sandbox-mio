@@ -70,7 +70,7 @@
     async function selectEngine(next: EngineKind) {
         const previous = engine;
         engine = next;
-        if (!(await engineSaver.save({ inferenceEngine: next }))) {
+        if (!(await engineSaver.save({ kind: "inferenceEngine", value: next }))) {
             if (engine === next) engine = previous;
             return;
         }
@@ -88,7 +88,7 @@
             tuningSaver.reject(ENGINE.invalidNumber);
             return;
         }
-        tuningSaver.save(field === "llamaGpuLayers" ? { llamaGpuLayers: value } : { llamaCtxSize: value });
+        tuningSaver.save({ kind: field, value });
     }
 
     async function installFoundry() {
