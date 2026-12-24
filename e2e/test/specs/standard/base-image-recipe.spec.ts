@@ -21,7 +21,12 @@ const PINNED_ZELLIJ = /ARG\s+ZELLIJ_VERSION=[0-9]+\.[0-9]+\.[0-9]+\b/;
 const PINNED_HERDR = /ARG\s+HERDR_VERSION=[0-9]+\.[0-9]+\.[0-9]+/;
 // Pinned: the checksum the download is verified against, a full SHA-256 digest.
 const PINNED_HERDR_SHA256 = /ARG\s+HERDR_SHA256=[0-9a-f]{64}\s/;
-const HERDR_CHECKSUM = /sha256sum -c[\s\S]*chmod \+x \/usr\/local\/bin\/herdr/;
+// Anchored on the download URL so another tool's checksum step cannot satisfy it.
+const HERDR_CHECKSUM = /\/herdr-linux-[\s\S]*?sha256sum -c[\s\S]*?chmod \+x \/usr\/local\/bin\/herdr/;
+// Apple Silicon hosts build an arm64 image, so every baked download needs its own arm64 digest.
+const PINNED_ARM64 = ["MISE", "HERDR", "GH"].map(
+  (tool) => new RegExp(`ARG\\s+${tool}_SHA256_ARM64=[0-9a-f]{64}\\s`)
+);
 // Floating forms that hit the rate-limited GitHub API: a `releases/latest` redirect, an `@latest`
 // tool spec, or piping the `mise.run` installer. None may appear in a recipe.
 const FLOATING = [/releases\/latest/, /@latest/, /mise\.run/];
@@ -43,6 +48,9 @@ describe("Base image recipe", () => {
         expect(recipe).toMatch(PINNED_HERDR);
         expect(recipe).toMatch(PINNED_HERDR_SHA256);
         expect(recipe).toMatch(HERDR_CHECKSUM);
+        for (const pinned of PINNED_ARM64) {
+          expect(recipe).toMatch(pinned);
+        }
       } else {
         expect(recipe).toMatch(PINNED_ZELLIJ);
       }
