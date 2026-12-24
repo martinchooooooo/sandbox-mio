@@ -1,6 +1,7 @@
 <script lang="ts">
     import * as Trace from "$lib/components/ai-elements/trace/index.js";
     import * as CodeBlock from "$lib/components/ai-elements/code-block/index.js";
+    import { m } from "$lib/paraglide/messages.js";
     import AgentRow from "./AgentRow.svelte";
     import { askFrameOf, frameOf, hasRun, isLive, toolKindOf } from "./anatomy";
     import { avatarLabel } from "./anatomy-copy";
@@ -138,7 +139,7 @@
                     <Trace.Line status={composing ? "running" : undefined}>
                         <Trace.Title>{part.toolName}</Trace.Title>
                         {#if part.state === "input" && !settled}
-                            <Trace.Description>· waiting to run</Trace.Description> <!-- TODO(i18n) -->
+                            <Trace.Description>{m.agent_chat_tool_waiting()}</Trace.Description>
                         {/if}
                         {#if summary}
                             <Trace.Description class="truncate font-mono">{summary}</Trace.Description>
@@ -160,13 +161,12 @@
                         <Trace.Collapsible>
                             <Trace.CollapsibleTrigger>
                                 <Trace.Line {status}>
-                                    <!-- TODO(i18n) -->
                                     <Trace.Title>
                                         {part.state === "running"
-                                            ? "Running in your sandbox"
+                                            ? m.agent_chat_tool_running()
                                             : part.state === "error"
-                                              ? "Ran into an error"
-                                              : "Finished"}
+                                              ? m.agent_chat_tool_error()
+                                              : m.agent_chat_tool_finished()}
                                     </Trace.Title>
                                 </Trace.Line>
                             </Trace.CollapsibleTrigger>
@@ -179,7 +179,7 @@
             </AgentRow>
         {:else if settled && (part.state === "input" || part.state === "composing")}
             <AgentRow>
-                <p class="text-muted-foreground m-0 text-xs" data-tool-band="act">Asked, but not run</p> <!-- TODO(i18n) -->
+                <p class="text-muted-foreground m-0 text-xs" data-tool-band="act">{m.agent_chat_tool_not_run()}</p>
             </AgentRow>
         {/if}
     </div>

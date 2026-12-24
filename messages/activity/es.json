@@ -1,0 +1,21 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "event_log_waiting": "Esperando eventos…",
+  "task_model_download_label": "Descargando modelo",
+  "task_inference_setup_label": "Iniciando modelo",
+  "task_host_provision_label": "Preparando el host",
+  "task_agent_install_label": "Instalando agente",
+  "task_podman_startup_label": "Iniciando la máquina de Podman",
+  "activity_title": "Actividad",
+  "activity_empty": "No hay actividad en segundo plano",
+  "activity_events_title": "Eventos",
+  "activity_badge_tooltip": "Actividad en segundo plano",
+  "activity_toast_succeeded": "{label} terminó",
+  "activity_toast_failed": "{label} falló",
+  "task_proxy_image_pull_label": "Descargando la imagen del proxy",
+  "task_base_image_build_label": "Preparando los sandboxes",
+  "task_sandbox_create_label": "Creando sandbox",
+  "task_sandbox_deploy_label": "Desplegando sandbox",
+  "activity_task_subject": "{label}: {target}",
+  "activity_toast_failed_detail": "{label} falló — {error}"
+}

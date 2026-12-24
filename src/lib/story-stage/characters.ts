@@ -1,5 +1,5 @@
 // The three non-computer characters: You, the Chat window, and the Brain (the model).
-// TODO(i18n): every label and placeholder drawn in this file.
+import { m } from "$lib/paraglide/messages.js";
 import type { Board } from "./board";
 import type { Core } from "./core";
 
@@ -31,17 +31,17 @@ export function createCharacters(core: Core, board: Board) {
     const { el } = core;
     const { actor } = board;
 
-    const you = actor("you", "You", 64);
+    const you = actor("you", m.onboarding_stage_you(), 64);
     el("path", { class: "ink fill-accent", d: "M-34 42 Q-34 0 0 0 Q34 0 34 42 Z" }, you);
     el("circle", { class: "ink fill-accent", cx: 0, cy: -26, r: 20 }, you);
 
-    const chat = actor("chat", "Chat", 118);
+    const chat = actor("chat", m.onboarding_term_chat(), 118);
     el("rect", { class: "ink", x: -110, y: -95, width: 220, height: 190, rx: 12 }, chat);
     el("path", { class: "ink fill-ink", d: "M-110 -71 V-83 a12 12 0 0 1 12 -12 H98 a12 12 0 0 1 12 12 V-71 Z" }, chat);
     for (let i = 0; i < 3; i++) el("circle", { cx: -94 + i * 11, cy: -83, r: 3, fill: "#fff" }, chat);
     const bubbles = el("g", {}, chat);
     el("rect", { class: "ink thin", x: -100, y: 67, width: 200, height: 20, rx: 10 }, chat);
-    el("text", { class: "tiny faint", x: -90, y: 80 }, chat, "Type a message…");
+    el("text", { class: "tiny faint", x: -90, y: 80 }, chat, m.onboarding_stage_type_message());
 
     let chatY = -62;
     function chatClear() {
@@ -85,7 +85,7 @@ export function createCharacters(core: Core, board: Board) {
         if (look) paintBrain(parent, look);
     }
 
-    const brain = actor("brain", "Model · the brain", 84);
+    const brain = actor("brain", m.onboarding_stage_brain_label(), 84);
     drawBrain(brain);
     core.resets.push(() => paintBrain(brain, null));
 

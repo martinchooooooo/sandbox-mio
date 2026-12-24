@@ -9,7 +9,9 @@
     import { createActionRunner } from "$lib/actions.svelte";
     import { parseError } from "$lib/errors";
     import { sandboxSshAccess, type SshAccess } from "$lib/api/ssh";
+    import RichText from "$lib/components/RichText.svelte";
     import { deploymentFor, liveStatus, sandboxesList } from "$lib/sandbox/state.svelte";
+    import { m } from "$lib/paraglide/messages.js";
 
     let {
         sandboxName,
@@ -80,78 +82,69 @@
     </Button>
 {/snippet}
 
-{#snippet detailRow(key: string, label: string, value: string)}
+{#snippet detailRow(key: string, label: string, copyLabel: string, value: string)}
     <div class="flex items-center gap-2 rounded bg-muted px-2 py-1 text-xs">
         <span class="text-muted-foreground w-24 shrink-0">{label}</span>
         <span class="flex-1 truncate font-mono select-all" title={value} data-ssh-value={key}>{value}</span>
-        <!-- TODO(i18n) -->
-        {@render copyButton(key, value, `Copy ${label}`)}
+        {@render copyButton(key, value, copyLabel)}
     </div>
 {/snippet}
 
 <div class="flex flex-col gap-1.5" data-ssh-access={sandboxName} data-ssh-state={connection}>
     <div class="flex items-center justify-between gap-2">
-        <!-- TODO(i18n) -->
-        <span class="text-muted-foreground text-xs shrink-0">Connect from desktop apps</span>
-        <!-- TODO(i18n) -->
-        <Button variant="ghost" size="sm" data-ssh-refresh title="Refresh"
+        <span class="text-muted-foreground text-xs shrink-0">{m.ssh_title()}</span>
+        <Button variant="ghost" size="sm" data-ssh-refresh title={m.common_refresh()}
             loading={fetcher.busy === "fetch"} disabled={fetcher.busy !== null || action.busy !== null}
             onclick={() => load(sandboxName)}>
             <HugeiconsIcon icon={Refresh01Icon} size={14} />
-            Refresh<!-- TODO(i18n) -->
+            {m.common_refresh()}
         </Button>
     </div>
 
     <!-- Wording confirmed by spike S1 against Claude Desktop (docs/features/host-tool-ssh-access/02_dev.md,
          Phase 0): the alias supplies the connection, the key and the pinned host key. -->
     <p class="text-xs">
-        In your app's "Add SSH connection" (Claude Desktop, VS Code Remote-SSH), enter the SSH host name below. Leave the port empty (or 22) and leave the key field empty: the SSH host already supplies the connection and the key.<!-- TODO(i18n) -->
+        {m.ssh_instructions()}
     </p>
 
     {#if access}
         <div class="flex items-center gap-2 rounded bg-muted px-2 py-1 text-xs">
-            <!-- TODO(i18n) -->
-            <span class="text-muted-foreground w-24 shrink-0">SSH host</span>
+            <span class="text-muted-foreground w-24 shrink-0">{m.ssh_host_label()}</span>
             <span class="flex-1 truncate font-mono font-semibold select-all" data-ssh-alias>{access.alias}</span>
-            <!-- TODO(i18n) -->
-            {@render copyButton("alias", access.alias, "Copy SSH host")}
+            {@render copyButton("alias", access.alias, m.ssh_copy_host())}
         </div>
     {/if}
 
     {#if connection === "deployed"}
         <p class="text-muted-foreground text-xs" data-ssh-state-text>
-            Deployed to {deployedHost}. The SSH host connects to the sandbox there, so it must be running on that machine.<!-- TODO(i18n) -->
+            {m.ssh_state_deployed({ host: deployedHost ?? "" })}
         </p>
     {:else if connection === "stopped"}
         <p class="text-xs text-amber-600" data-ssh-state-text>
-            This sandbox is stopped. Start it with the start button at the top of the page before connecting.<!-- TODO(i18n) -->
+            {m.ssh_state_stopped()}
         </p>
     {:else if connection === "running"}
         <p class="text-muted-foreground text-xs" data-ssh-state-text>
-            Running and ready to connect.<!-- TODO(i18n) -->
+            {m.ssh_state_running()}
         </p>
     {/if}
 
     {#if access}
         <div class="flex items-center gap-2 text-xs">
             <p class="text-muted-foreground flex-1">
-                Once connected, open the folder <span class="font-mono">{WORKSPACE_DIR}</span>: tools installed through this app only work from inside it.<!-- TODO(i18n) -->
+                {#snippet folderPath(text: string)}<span class="font-mono">{text}</span>{/snippet}
+                <RichText parts={m.ssh_workdir_hint.parts({ path: WORKSPACE_DIR })} tags={{ path: folderPath }} />
             </p>
-            <!-- TODO(i18n) -->
-            {@render copyButton("workdir", WORKSPACE_DIR, "Copy folder path")}
+            {@render copyButton("workdir", WORKSPACE_DIR, m.ssh_copy_folder())}
         </div>
 
-        <!-- TODO(i18n) -->
-        <AdvancedSection label="Details" data-ssh-details>
+        <AdvancedSection label={m.ssh_details()} data-ssh-details>
             <div class="flex flex-col gap-1">
-                <!-- TODO(i18n) -->
-                {@render detailRow("identity", "Identity file", access.identityPath)}
-                <!-- TODO(i18n) -->
-                {@render detailRow("known-hosts", "known_hosts", access.knownHostsPath)}
-                <!-- TODO(i18n) -->
-                {@render detailRow("proxy-command", "ProxyCommand", access.proxyCommand)}
+                {@render detailRow("identity", m.ssh_identity_file(), m.ssh_copy_identity(), access.identityPath)}
+                {@render detailRow("known-hosts", "known_hosts", m.ssh_copy_known_hosts(), access.knownHostsPath)}
+                {@render detailRow("proxy-command", "ProxyCommand", m.ssh_copy_proxy_command(), access.proxyCommand)}
                 <p class="text-muted-foreground text-xs">
-                    For a client that cannot read ~/.ssh/config. The SSH host stays current when the sandbox is deployed or brought back; a copied ProxyCommand does not.<!-- TODO(i18n) -->
+                    {m.ssh_fallback_hint()}
                 </p>
             </div>
         </AdvancedSection>

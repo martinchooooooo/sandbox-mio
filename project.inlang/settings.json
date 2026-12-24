@@ -4,7 +4,8 @@
   "locales": [
     "en",
     "de",
-    "ru"
+    "ru",
+    "es"
   ],
   "modules": [
     "./node_modules/@inlang/plugin-message-format/dist/index.js",
@@ -12,8 +13,18 @@
   ],
   "plugin.inlang.messageFormat": {
     "pathPattern": [
-      "./messages/{locale}.json",
-      "./messages/onboarding/{locale}.json"
+      "./messages/activity/{locale}.json",
+      "./messages/agent-chat/{locale}.json",
+      "./messages/agents/{locale}.json",
+      "./messages/common/{locale}.json",
+      "./messages/credentials/{locale}.json",
+      "./messages/models/{locale}.json",
+      "./messages/network/{locale}.json",
+      "./messages/onboarding/{locale}.json",
+      "./messages/projects/{locale}.json",
+      "./messages/settings/{locale}.json",
+      "./messages/setup/{locale}.json",
+      "./messages/workspace/{locale}.json"
     ]
   }
 }

@@ -18,9 +18,6 @@
     } = $props();
 
     const STATUS_CLASSES = ["2xx", "3xx", "4xx", "5xx", "error"];
-    const WOULD_BLOCK_LABEL = "would block"; // TODO(i18n)
-    const WOULD_BLOCK_TITLE = "Allowed in open mode; an allowlist policy would block this request"; // TODO(i18n)
-    const rejectedLabel = (transform: string) => `blocked by ${transform}`; // TODO(i18n)
 
     const statusEntry = $derived(proxyStatusFor(sandboxName));
     const status = $derived(statusEntry.value);
@@ -158,15 +155,15 @@
                                     class="shrink-0 rounded border border-destructive px-1 text-destructive"
                                     data-flow-rejected-by={flow.rejectedBy}
                                 >
-                                    {rejectedLabel(flow.rejectedBy)}
+                                    {m.traffic_blocked_by({ transform: flow.rejectedBy })}
                                 </span>
                             {:else if flow.wouldBlock}
                                 <span
                                     class="shrink-0 rounded border px-1 text-muted-foreground"
-                                    title={WOULD_BLOCK_TITLE}
+                                    title={m.traffic_would_block_title()}
                                     data-flow-would-block
                                 >
-                                    {WOULD_BLOCK_LABEL}
+                                    {m.traffic_would_block()}
                                 </span>
                             {/if}
                             {#if flow.secretInjected}
@@ -178,7 +175,7 @@
                                 {flow.status ?? m.status_error()}
                             </span>
                             <span class="w-14 shrink-0 text-right font-mono text-muted-foreground">
-                                {flow.durationMs === null ? "" : `${Math.round(flow.durationMs)} ms`}
+                                {flow.durationMs === null ? "" : m.traffic_duration({ ms: Math.round(flow.durationMs) })}
                             </span>
                         </button>
                         {#if expandedId === flow.id}

@@ -37,8 +37,11 @@
     const sample = $derived(latestSampleFor(sandboxName));
     const resources = $derived.by(() => {
         if (!sample) return null;
-        const memory = `Memory ${formatBytes(sample.memoryUsed)} / ${formatBytes(sample.memoryLimit)}`; // TODO(i18n)
-        return sample.cpu === null ? memory : `${memory} · CPU ${formatCpu(sample.cpu)}`; // TODO(i18n)
+        const used = formatBytes(sample.memoryUsed);
+        const limit = formatBytes(sample.memoryLimit);
+        return sample.cpu === null
+            ? m.dashboard_summary_memory({ used, limit })
+            : m.dashboard_summary_memory_cpu({ used, limit, cpu: formatCpu(sample.cpu) });
     });
     const deployment = $derived(deploymentFor(sandboxName));
     const remote = $derived(

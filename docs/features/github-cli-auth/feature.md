@@ -15,4 +15,4 @@ Log in to GitHub once through the GitHub CLI in the auth container, then apply t
 
 Superseded in part by `proxy-credential-secrets`: a sandbox behind an iron-proxy sidecar now holds a fixed placeholder in `hosts.yml` and the mise env, and the sidecar swaps in the real token; only plaintext-mode sandboxes still hold the real token (`docs/architecture/agents.md`). The "token never reaches gh" and "hosts.yml holds the token" statements in `01_ideas.md` and `02_dev.md` describe the original behaviour.
 
-All phases (A to E) are implemented in `02_dev.md`. Awaiting user approval of the behaviour, then the i18n pass (`TODO(i18n)` markers) and `03_e2e.md`. Open manual checks: the classic-PAT scope probe (Phase B) and a `standard` image build (Phase A).
+All phases (A to E) are implemented in `02_dev.md`. The strings are translated ([i18n-coverage](../i18n-coverage/feature.md)). Awaiting user approval of the behaviour, then `03_e2e.md`. Open manual checks: the classic-PAT scope probe (Phase B) and a `standard` image build (Phase A).

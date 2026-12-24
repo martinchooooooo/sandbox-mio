@@ -1,0 +1,100 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "nav_intro": "Guide",
+  "nav_projects": "Home",
+  "workspace_collapse": "Collapse panel",
+  "workspace_expand": "Expand panel",
+  "workspace_tab_manage": "Dashboard",
+  "workspace_tab_terminal": "Terminal",
+  "workspace_tab_agents": "Pro Agent",
+  "workspace_open_folder": "Open folder",
+  "workspace_more_actions": "More actions",
+  "workspace_restart": "Restart",
+  "workspace_start": "Start",
+  "workspace_stop": "Stop",
+  "workspace_launcher_open": "Open",
+  "workspace_launcher_switch": "Switch to",
+  "workspace_close_sandbox_label": "Close {sandbox}",
+  "workspace_close_tab_label": "Close {title}",
+  "nav_credentials": "Accounts & logins",
+  "nav_models": "Models",
+  "nav_settings": "Settings",
+  "dashboard_sections_label": "Sections",
+  "dashboard_section_overview": "Overview",
+  "dashboard_section_tools": "Tools",
+  "dashboard_section_ports": "Ports",
+  "dashboard_section_network": "Internet access",
+  "dashboard_section_remote": "Run on another computer",
+  "dashboard_loading": "Loading…",
+  "dashboard_secrets_title": "Secrets",
+  "dashboard_summary_network": "Internet access: {status}",
+  "dashboard_summary_network_unknown": "unknown",
+  "dashboard_summary_network_off": "not recorded",
+  "dashboard_summary_network_stopped": "stopped",
+  "dashboard_summary_network_recorded": "recorded",
+  "dashboard_summary_ports": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} port open",
+        "countPlural=other": "{count} ports open"
+      }
+    }
+  ],
+  "dashboard_summary_local": "Local",
+  "sidebar_label": "Main navigation",
+  "sidebar_sandboxes": "Sandboxes",
+  "sidebar_new_sandbox": "New sandbox",
+  "sidebar_no_sandboxes": "No sandboxes yet",
+  "sidebar_activity": "Activity",
+  "sandbox_header_apps_label": "Apps in this sandbox",
+  "workspace_tab_chat": "Simple Agent",
+  "workspace_delete_sandbox": "Delete sandbox…",
+  "workspace_delete_title": "Delete {sandbox}?",
+  "workspace_delete_body": "This deletes the sandbox's container and the tools installed in it. The files in its workspace folder stay on your computer.",
+  "workspace_delete_confirm": "Delete",
+  "workspace_launcher_close": "Close",
+  "app_terminal_desc": "A text window where you type commands. Best if you're comfortable with technical tools.",
+  "app_agents_desc": "Full-featured AI agents for bigger jobs. They write and edit the files in your project for you.",
+  "app_agents_unavailable": "Add an agent below to turn this on.",
+  "app_chat_desc": "A friendly chat with an AI agent. Ask it in plain language to build or change things and watch it work.",
+  "app_chat_unavailable": "Add the Pi agent below to turn this on.",
+  "remote_proposal_not_deployed": "Unreviewed network policy changes will not be deployed.",
+  "remote_secrets_copied": [
+    {
+      "declarations": [
+        "input count",
+        "input host",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} secret will be copied to {host}'s memory.",
+        "countPlural=other": "{count} secrets will be copied to {host}'s memory."
+      }
+    }
+  ],
+  "health_busy": "Busy",
+  "health_low_memory": "Low memory",
+  "health_headline_ok": "Running smoothly",
+  "health_headline_busy": "Working hard",
+  "health_headline_strained": "Running low on memory — restarting may help",
+  "health_memory_of": "{used} of {total}",
+  "health_memory_label": "Memory",
+  "health_cpu_label": "CPU",
+  "dashboard_summary_memory": "Memory {used} / {limit}",
+  "dashboard_summary_memory_cpu": "Memory {used} / {limit} · CPU {cpu}",
+  "terminal_connecting": "Connecting to the terminal…",
+  "terminal_ended": "The terminal session ended.",
+  "terminal_connect_failed": "Could not connect to the terminal.",
+  "workspace_destroy_unsynced": "sandbox \"{sandbox}\" has unsynced changes on {host}; confirm to destroy and discard them\n\nDestroy anyway and discard them?",
+  "workspace_destroy_anyway": "{message}\n\nDestroy anyway and discard them?"
+}

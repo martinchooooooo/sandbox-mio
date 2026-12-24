@@ -10,6 +10,7 @@ import type {
     Usage,
 } from "./types";
 import { m } from "$lib/paraglide/messages.js";
+import { formatLocale } from "$lib/locale";
 
 /** The adapter from pi RPC records to chat state. Deterministic and IO-free: it mutates `state`
  * in place (cheap for streaming deltas) and returns effects for the store to perform. Written
@@ -127,7 +128,7 @@ function findTool(state: ChatState, toolCallId: string) {
  * that began mid-message). */
 function streamingMessage(state: ChatState): { message: ChatMessage; parts: Record<number, number> } {
     if (state.streaming) {
-        const message = state.messages.find((m) => m.id === state.streaming!.messageId);
+        const message = state.messages.find((entry) => entry.id === state.streaming!.messageId);
         if (message) return { message, parts: state.streaming.parts };
     }
     const message: ChatMessage = { id: newId(state, "a"), role: "assistant", parts: [] };
@@ -312,8 +313,8 @@ export function applyPiRecord(state: ChatState, record: PiRecord): PiEffect[] {
         case "agent_settled":
             state.run = "idle";
             state.streaming = null;
-            for (const m of state.messages) {
-                for (const p of m.parts) if (p.type === "tool" && p.state === "running") p.state = "error";
+            for (const message of state.messages) {
+                for (const p of message.parts) if (p.type === "tool" && p.state === "running") p.state = "error";
             }
             return [{ kind: "settled", aborted: record.aborted === true }];
         case "message_start":
@@ -368,7 +369,7 @@ export function applyPiRecord(state: ChatState, record: PiRecord): PiEffect[] {
                 record.aborted === true
                     ? m.agent_chat_notice_compaction_cancelled()
                     : record.result
-                      ? m.agent_chat_notice_compacted({ tokens: num(result.tokensBefore).toLocaleString() })
+                      ? m.agent_chat_notice_compacted({ tokens: num(result.tokensBefore).toLocaleString(formatLocale()) })
                       : m.agent_chat_notice_compaction_failed({ error: str(record.errorMessage) });
             pushNotice(state, record.result ? "compaction" : "error", text);
             return [];

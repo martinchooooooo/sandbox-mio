@@ -8,7 +8,6 @@
 * [host-tool-ssh-access](host-tool-ssh-access/index.md) - Let host SSH clients (e.g. the Claude Code desktop app) attach to a sandbox over the existing exec transport.
 * [macos-bundled-podman](macos-bundled-podman/index.md) - Bundle the Podman client, vfkit and gvproxy into the macOS app, use them when no Podman is installed, and let the app bring up a Podman machine on macOS without WSL.
 * [native-terminal](native-terminal/index.md) - Faster terminal startup: render the sandbox terminal in the main webview over a Rust-owned SSH session that attaches zellij, replacing the zellij web child webview.
-* [onboarding-story](onboarding-story/index.md) - Illustrated onboarding book inside the welcome flow, extensible by chapter, with first-run setup running in the background and reported through the activity center.
 * [retro-ui-migration](retro-ui-migration/index.md) - Re-skin the UI primitives with the retro-ui-svelte registry (Sunset Orange, rounded).
 * [sandbox-resource-monitor](sandbox-resource-monitor/index.md) - Sample each local sandbox's CPU and memory, show a discrete health indicator with a restart hint, and keep a local usage history that tells the maintainer whether sandboxes need more default memory.
 
@@ -36,6 +35,7 @@
 * [embedded-windows](embedded-windows/index.md) - Host a sandbox's tool surfaces (terminal, apps) as child webviews inside the main window.
 * [expose-ports](expose-ports/index.md) - Exposing sandbox ports on the host; predates the feature pipeline, so only deferred improvements are recorded.
 * [herdr-multiplexer](herdr-multiplexer/index.md) - Replace zellij with Herdr as the in-sandbox terminal multiplexer behind the native terminal, for its mouse-first interface and built-in coding-agent awareness.
+* [i18n-coverage](i18n-coverage/index.md) - Every user-facing frontend string goes through Paraglide, in catalogs split by feature area, in English, German, Russian and Spanish.
 * [lib-decomposition](lib-decomposition/index.md) - Split the 1,800-line src-tauri/src/lib.rs into command, service and startup modules.
 * [loading-states](loading-states/index.md) - Per-row in-flight feedback (loading buttons, StatusRow, action runner) for every sandbox action.
 * [local-llm](local-llm/index.md) - Detect host specs, recommend and download a local model, and run a host inference server.
@@ -49,6 +49,7 @@
 * [nav-responsive](nav-responsive/index.md) - Responsive layout for the NavigationColumn's collapsed rail and expanded sidebar.
 * [net-policy-review](net-policy-review/index.md) - Stop a sandbox from rewriting its own egress policy and secret bindings: every sidecar apply enforces only the app-side accepted policy, and a changed workspace policy file is a proposal the user reviews as a diff before it applies.
 * [network-proxy](network-proxy/index.md) - Per-sandbox mitmproxy sidecar for outbound traffic inspection and secret injection.
+* [onboarding-story](onboarding-story/index.md) - Illustrated onboarding book inside the welcome flow, extensible by chapter, with first-run setup running in the background and reported through the activity center.
 * [opencode-agent](opencode-agent/index.md) - OpenCode as an installable agent, pre-wired to the host local-LLM inference server.
 * [package-autocomplete](package-autocomplete/index.md) - Registry-backed suggestion dropdown for the sandbox package install input.
 * [parallel-worktree-e2e](parallel-worktree-e2e/index.md) - Run the e2e light tier concurrently from several git worktrees, isolated by a per-worktree run slug.

@@ -1,5 +1,5 @@
 // The agent, drawn as two arms growing from the brain to a moving pair of hands.
-// TODO(i18n): the arms' default label.
+import { m } from "$lib/paraglide/messages.js";
 import type { Board } from "./board";
 import { isDark, type Look } from "./characters";
 import type { Computers } from "./computers";
@@ -11,7 +11,7 @@ export interface Mark extends Look {
     mark: string;
 }
 
-const ARM_LABEL = "Agent · the arms";
+const defaultLabel = () => m.onboarding_stage_arms_label();
 
 export function createArms(core: Core, board: Board, computers: Computers, tools: Tools) {
     const { el, tween } = core;
@@ -20,7 +20,7 @@ export function createArms(core: Core, board: Board, computers: Computers, tools
 
     const armEls = [0, 1].map(() => [el("path", { class: "arm-out" }, armsG), el("path", { class: "arm-in" }, armsG)]);
     const hands = [el("circle", { class: "hand", r: 9 }, armsG), el("circle", { class: "hand b", r: 9 }, armsG)];
-    const armLabel = el("text", { class: "label", "text-anchor": "middle" }, armsG, ARM_LABEL);
+    const armLabel = el("text", { class: "label", "text-anchor": "middle" }, armsG, defaultLabel());
     const arm = { x: 0, y: 0, shown: false };
     armsG.style.opacity = "0";
 
@@ -140,7 +140,7 @@ export function createArms(core: Core, board: Board, computers: Computers, tools
         svg.insertBefore(armsG, layers.actors);
         arm.shown = false;
         armsG.style.opacity = "0";
-        armLabel.textContent = ARM_LABEL;
+        armLabel.textContent = defaultLabel();
         paintArms(null);
         typing(false);
     });

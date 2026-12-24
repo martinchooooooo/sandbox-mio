@@ -12,6 +12,7 @@
     import type { ProviderId } from "$lib/machine/types";
     import { podmanRebootRequired } from "$lib/podman/setup.svelte";
     import {
+        FIRST_SANDBOX,
         imageRun,
         machineRun,
         modelRun,
@@ -23,6 +24,7 @@
         sandboxRun,
         skipModelSetup,
     } from "$lib/onboarding/setup.svelte";
+    import { m } from "$lib/paraglide/messages.js";
 
     let {
         provider = "podman" as ProviderId,
@@ -64,33 +66,32 @@
     const imageDetail = $derived(image.error || image.probeError);
 </script>
 
-<!-- TODO(i18n): every string on this page. -->
 <div class="grid grid-cols-1 gap-4" data-setup-progress>
     <Card.Root class="gap-3 p-5" data-step="create-vm" data-done={machineDone}>
-        <Card.Title>A pretend computer for your sandboxes</Card.Title>
+        <Card.Title>{m.setup_machine_title()}</Card.Title>
         <div class="flex flex-col gap-3" aria-live="polite">
             {#if status.probing}
-                <p class="text-muted-foreground text-sm">Checking…</p>
+                <p class="text-muted-foreground text-sm">{m.welcome_checking()}</p>
             {:else if machineDone}
-                <p class="text-sm font-medium">Ready ✓</p>
+                <p class="text-sm font-medium">{m.models_ready()}</p>
             {:else if machine.rebootMessage || podmanRebootRequired()}
-                <p class="text-destructive text-sm">Your computer needs a restart to finish this. Restart it, then open Sandbox mio again.</p>
+                <p class="text-destructive text-sm">{m.setup_machine_needs_restart()}</p>
             {:else if status.errorKind === "PodmanUnresponsive"}
-                <p class="text-destructive text-sm" data-error="podman-unresponsive">It started but never answered. Trying again may clear it.</p>
-                <Button onclick={() => retryMachine(true)}>Try again</Button>
+                <p class="text-destructive text-sm" data-error="podman-unresponsive">{m.setup_unresponsive()}</p>
+                <Button onclick={() => retryMachine(true)}>{m.welcome_try_again()}</Button>
             {:else if machine.error || status.error}
-                <p class="text-destructive text-sm">That did not go through.</p>
-                <Button onclick={() => retryMachine(Boolean(status.error))}>Try again</Button>
+                <p class="text-destructive text-sm">{m.models_failed()}</p>
+                <Button onclick={() => retryMachine(Boolean(status.error))}>{m.welcome_try_again()}</Button>
             {:else}
                 <p class="text-muted-foreground text-sm">
-                    {machine.busy ? "Getting it ready. This takes a few minutes." : "Not started yet."}
+                    {machine.busy ? m.setup_machine_busy() : m.setup_not_started()}
                 </p>
-                <Button loading={machine.busy} disabled={machine.busy} onclick={() => retryMachine(false)}>Get it ready</Button>
+                <Button loading={machine.busy} disabled={machine.busy} onclick={() => retryMachine(false)}>{m.setup_machine_button()}</Button>
             {/if}
         </div>
-        <AdvancedSection label="For those who know">
+        <AdvancedSection label={m.settings_for_those_who_know()}>
             <p class="text-muted-foreground text-sm">
-                A virtual machine with Podman (WSL2 on Windows). Sandboxes are containers inside it.
+                {m.setup_machine_detail()}
             </p>
             {#if machineDetail}<p class="text-xs text-foreground/80">{machineDetail}</p>{/if}
             {#if !machineDone}<MachineSteps steps={status.steps} events={machine.events} />{/if}
@@ -98,59 +99,59 @@
     </Card.Root>
 
     <Card.Root class="gap-3 p-5" data-step="download-necessities" data-done={imageDone}>
-        <Card.Title>Everything a sandbox starts with</Card.Title>
+        <Card.Title>{m.setup_image_title()}</Card.Title>
         <div class="flex flex-col gap-3" aria-live="polite">
             {#if image.probing}
-                <p class="text-muted-foreground text-sm">Checking…</p>
+                <p class="text-muted-foreground text-sm">{m.welcome_checking()}</p>
             {:else if imageDone}
-                <p class="text-sm font-medium">Ready ✓</p>
+                <p class="text-sm font-medium">{m.models_ready()}</p>
             {:else if image.probeErrorKind === "PodmanUnresponsive"}
-                <p class="text-destructive text-sm" data-error="podman-unresponsive">It started but never answered. Trying again may clear it.</p>
-                <Button onclick={() => startBackgroundSetup(provider)}>Try again</Button>
+                <p class="text-destructive text-sm" data-error="podman-unresponsive">{m.setup_unresponsive()}</p>
+                <Button onclick={() => startBackgroundSetup(provider)}>{m.welcome_try_again()}</Button>
             {:else if image.error || image.probeError}
-                <p class="text-destructive text-sm">That did not go through.</p>
-                <Button onclick={() => startBackgroundSetup(provider)}>Try again</Button>
+                <p class="text-destructive text-sm">{m.models_failed()}</p>
+                <Button onclick={() => startBackgroundSetup(provider)}>{m.welcome_try_again()}</Button>
             {:else}
                 <p class="text-muted-foreground text-sm">
-                    {image.busy ? "Packing it. This takes a few minutes the first time." : "Not started yet."}
+                    {image.busy ? m.setup_image_busy() : m.setup_not_started()}
                 </p>
-                <Button loading={image.busy} disabled={image.busy} onclick={runImageDownload}>Pack it now</Button>
+                <Button loading={image.busy} disabled={image.busy} onclick={runImageDownload}>{m.setup_image_button()}</Button>
             {/if}
         </div>
-        <AdvancedSection label="For those who know">
-            <p class="text-muted-foreground text-sm">The base container image every sandbox is created from.</p>
+        <AdvancedSection label={m.settings_for_those_who_know()}>
+            <p class="text-muted-foreground text-sm">{m.setup_image_detail()}</p>
             {#if imageDetail}<p class="text-xs text-foreground/80">{imageDetail}</p>{/if}
         </AdvancedSection>
     </Card.Root>
 
     {#if showModel}
     <Card.Root class="gap-3 p-5" data-step="model" data-done={model.ready}>
-        <Card.Title>The Model</Card.Title>
+        <Card.Title>{m.setup_model_title()}</Card.Title>
         <div class="flex flex-col gap-3" aria-live="polite">
             {#if model.ready}
-                <p class="text-sm font-medium">Ready ✓</p>
+                <p class="text-sm font-medium">{m.models_ready()}</p>
             {:else if model.skipped}
-                <p class="text-muted-foreground text-sm">Skipped. Your first sandbox cannot chat until you add a Model later.</p>
+                <p class="text-muted-foreground text-sm">{m.setup_model_skipped()}</p>
             {:else if model.error}
-                <p class="text-destructive text-sm">The Model did not come through. You can try again, or go on without it.</p>
+                <p class="text-destructive text-sm">{m.setup_model_failed()}</p>
                 <div class="flex gap-2">
-                    <Button onclick={retryModelSetup}>Try again</Button>
-                    <Button variant="outline" onclick={skipModelSetup} data-model-skip>Go on without it</Button>
+                    <Button onclick={retryModelSetup}>{m.welcome_try_again()}</Button>
+                    <Button variant="outline" onclick={skipModelSetup} data-model-skip>{m.setup_go_on_without()}</Button>
                 </div>
             {:else if model.downloading}
-                <p class="text-muted-foreground text-sm">Downloading… {model.downloadPct ?? 0}%</p>
-                <Progress value={model.downloadPct ?? 0} aria-label="Model download" />
-                <Button variant="outline" onclick={skipModelSetup} data-model-skip>Go on without it</Button>
+                <p class="text-muted-foreground text-sm">{m.models_downloading({ percent: model.downloadPct ?? 0 })}</p>
+                <Progress value={model.downloadPct ?? 0} aria-label={m.setup_model_download_label()} />
+                <Button variant="outline" onclick={skipModelSetup} data-model-skip>{m.setup_go_on_without()}</Button>
             {:else if model.starting}
                 <WakeUpStatus />
-                <Button variant="outline" onclick={skipModelSetup} data-model-skip>Go on without it</Button>
+                <Button variant="outline" onclick={skipModelSetup} data-model-skip>{m.setup_go_on_without()}</Button>
             {:else}
-                <p class="text-muted-foreground text-sm">Waiting its turn…</p>
+                <p class="text-muted-foreground text-sm">{m.setup_waiting_turn()}</p>
             {/if}
         </div>
-        <AdvancedSection label="For those who know">
+        <AdvancedSection label={m.settings_for_those_who_know()}>
             {#if model.choice?.llama}
-                <p class="text-muted-foreground text-sm">{model.choice.label} ({model.choice.llama.file}) served by llama.cpp.</p>
+                <p class="text-muted-foreground text-sm">{m.setup_model_detail({ label: model.choice.label, file: model.choice.llama.file })}</p>
             {/if}
             {#if model.error}<p class="text-xs text-foreground/80">{model.error}</p>{/if}
             {#if wake.steps.length > 0}<RuntimeSteps steps={wake.steps} events={wake.events} />{/if}
@@ -158,25 +159,27 @@
     </Card.Root>
 
     <Card.Root class="gap-3 p-5" data-step="first-sandbox" data-done={sandbox.ready}>
-        <Card.Title>Preparing your first sandbox</Card.Title>
+        <Card.Title>{m.setup_sandbox_title()}</Card.Title>
         <div class="flex flex-col gap-3" aria-live="polite">
             {#if sandbox.ready}
-                <p class="text-sm font-medium">Ready ✓</p>
+                <p class="text-sm font-medium">{m.models_ready()}</p>
             {:else if sandbox.error}
-                <p class="text-destructive text-sm">Your first sandbox did not come together.</p>
+                <p class="text-destructive text-sm">{m.setup_sandbox_failed()}</p>
                 <div class="flex gap-2">
-                    <Button onclick={retryFirstSandbox} data-first-sandbox-retry>Try again</Button>
-                    {#if onleave}<Button variant="outline" onclick={onleave} data-first-sandbox-skip>Go on without it</Button>{/if}
+                    <Button onclick={retryFirstSandbox} data-first-sandbox-retry>{m.welcome_try_again()}</Button>
+                    {#if onleave}<Button variant="outline" onclick={onleave} data-first-sandbox-skip>{m.setup_go_on_without()}</Button>{/if}
                 </div>
             {:else if sandbox.busy}
-                <p class="text-muted-foreground text-sm">Putting it together. This takes a few minutes.</p>
+                <p class="text-muted-foreground text-sm">{m.setup_sandbox_busy()}</p>
             {:else}
-                <p class="text-muted-foreground text-sm">Waiting its turn…</p>
+                <p class="text-muted-foreground text-sm">{m.setup_waiting_turn()}</p>
             {/if}
         </div>
-        <AdvancedSection label="For those who know">
+        <AdvancedSection label={m.settings_for_those_who_know()}>
             <p class="text-muted-foreground text-sm">
-                A sandbox named hello-world{(sandbox.ready ? sandbox.installed : !model.skipped) ? " with the pi agent installed, pointed at the Model once that is ready" : " with no agent, as you went on without a Model"}.
+                {(sandbox.ready ? sandbox.installed : !model.skipped)
+                    ? m.setup_sandbox_detail_with_agent({ name: FIRST_SANDBOX })
+                    : m.setup_sandbox_detail_no_agent({ name: FIRST_SANDBOX })}
             </p>
             {#if sandbox.busy && sandbox.step}<p class="text-xs text-foreground/80">{sandbox.step}</p>{/if}
             {#if sandbox.error}<p class="text-xs text-foreground/80">{sandbox.error}</p>{/if}

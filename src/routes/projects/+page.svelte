@@ -130,8 +130,7 @@
                                 <p role="status" class="text-xs text-destructive">{create.error}</p>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <Button size="sm" data-create-retry onclick={() => retryCreate(create.name)}>{m.retry()}</Button>
-                                    <!-- TODO(i18n) -->
-                                    <Button variant="ghost" size="sm" data-create-dismiss onclick={() => dismissCreate(create.name)}>Dismiss</Button>
+                                    <Button variant="ghost" size="sm" data-create-dismiss onclick={() => dismissCreate(create.name)}>{m.common_dismiss()}</Button>
                                 </div>
                             {:else}
                                 <div role="status" aria-live="polite" class="flex items-center gap-1.5 text-xs text-muted-foreground">

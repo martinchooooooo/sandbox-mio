@@ -1,6 +1,6 @@
 // The computers: `pc` (the user's real one), `host` (the same computer drawn big enough to hold
 // the sandbox on its screen) and `box` (the sandbox). Screen contents live in screens.ts.
-// TODO(i18n): every label drawn in this file.
+import { m } from "$lib/paraglide/messages.js";
 import type { Board, Placement } from "./board";
 import type { Core } from "./core";
 
@@ -42,9 +42,9 @@ export function createComputers(core: Core, board: Board) {
         return c;
     }
 
-    const pc = makeComputer("pc", "Your computer");
+    const pc = makeComputer("pc", m.models_your_computer());
     // Registered before `box`, so the sandbox paints on top of its screen.
-    const host = makeComputer("host", "Your computer", 220, -130, 100);
+    const host = makeComputer("host", m.models_your_computer(), 220, -130, 100);
     host.badgeX = 122; // over the "My files" window `scrDesktop` draws
     const box = makeComputer("box", "");
 
@@ -53,7 +53,7 @@ export function createComputers(core: Core, board: Board) {
         el("rect", { class: "dash", x: -140, y: -112, width: 280, height: 206, rx: 16 }),
         box.inner.firstChild,
     );
-    el("text", { class: "label", x: -138, y: -122 }, actors.box.g, "Sandbox · a pretend computer");
+    el("text", { class: "label", x: -138, y: -122 }, actors.box.g, m.onboarding_stage_sandbox_label());
 
     // The sandbox's spot on the host's screen: the left half, clear of the "My files" window.
     const SLOT = [-95, -2, 0.8];

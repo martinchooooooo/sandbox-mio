@@ -18,6 +18,7 @@
         en: "English",
         de: "Deutsch",
         ru: "Русский",
+        es: "Español",
     };
 </script>
 

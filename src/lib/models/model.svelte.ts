@@ -12,6 +12,7 @@ import {
     stopInference,
 } from "$lib/api/inference";
 import { parseError } from "$lib/errors";
+import { m } from "$lib/paraglide/messages.js";
 import { reprovisionInstalledAgents } from "$lib/agents/reprovision";
 import { testModelFromEnv } from "./catalogue";
 import { describeModel, type ModelScales } from "./describe";
@@ -58,8 +59,6 @@ const s = $state<ModelsState>({
     jobModelId: null,
     error: "",
 });
-
-const BUSY_MESSAGE = "Another Model job is still running.";
 
 export function modelsState(): ModelsState { return s; }
 
@@ -114,7 +113,7 @@ export function currentEntry(): ModelDescriptor | null {
 
 async function job(kind: Busy, modelId: string | null, run: () => Promise<void>): Promise<boolean> {
     if (s.busy) {
-        s.error = BUSY_MESSAGE;
+        s.error = m.models_error_busy();
         return false;
     }
     s.busy = kind;
@@ -173,7 +172,7 @@ export function redetect(): Promise<boolean> {
 
 async function fetchModel(d: ModelDescriptor, onProgress?: (pct: number) => void) {
     const src = d.llama;
-    if (!src) throw { kind: "Backend", message: "This Model has no download for the built-in engine." };
+    if (!src) throw { kind: "Backend", message: m.models_error_no_download() };
     s.downloaded = await downloadedModels();
     if (isDownloaded(d)) return;
     s.downloadPct[d.id] = 0;
@@ -223,7 +222,7 @@ async function startServer(d: ModelDescriptor, engine: EngineKind) {
         await refreshStatus();
     }
     if (!s.status.running || s.status.modelId !== target) {
-        throw { kind: "Backend", message: "The Model did not start." };
+        throw { kind: "Backend", message: m.models_error_not_started() };
     }
     // Best effort after ready; agents are re-pointed again at the next launch.
     reprovisionInstalledAgents(s.status.modelId).catch(() => {});

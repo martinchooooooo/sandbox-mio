@@ -40,9 +40,9 @@ export function lifecycleMessage(op: LifecycleOp): string {
     switch (op) {
         case "start": return m.projects_status_starting();
         case "stop": return m.projects_status_stopping();
-        case "restart": return "Restarting…"; // TODO(i18n)
-        case "create": return "Creating…"; // TODO(i18n)
-        case "destroy": return "Destroying…"; // TODO(i18n)
+        case "restart": return m.projects_status_restarting();
+        case "create": return m.projects_status_creating_unnamed();
+        case "destroy": return m.projects_status_destroying();
     }
 }
 

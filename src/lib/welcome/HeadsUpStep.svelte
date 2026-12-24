@@ -3,6 +3,8 @@
     import { Text } from "$lib/components/ui/text";
     import AdvancedSection from "$lib/components/AdvancedSection.svelte";
     import { modelOffer, specsProbed } from "$lib/onboarding/setup.svelte";
+    import { m } from "$lib/paraglide/messages.js";
+    import { formatLocale } from "$lib/locale";
 
     let {
         onconfirm,
@@ -16,40 +18,36 @@
     const offer = $derived(modelOffer());
     // The low-RAM consent depends on the probe, so confirming waits for it.
     const checking = $derived(!specsProbed());
-    const sizeGb = $derived(offer?.descriptor.llama ? (offer.descriptor.llama.sizeBytes / 1024 ** 3).toFixed(1) : null);
+    const sizeGb = $derived(offer?.descriptor.llama ? (offer.descriptor.llama.sizeBytes / 1024 ** 3).toLocaleString(formatLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null);
 </script>
 
-<!-- The one place outside the tour that says "Brain", introduced as "Brain (AKA Model)".
-     TODO(i18n): every string on this screen. -->
+<!-- The one place outside the tour that says "Brain", introduced as "Brain (AKA Model)". -->
 <div class="max-w-lg space-y-5 text-center" data-welcome-heads-up data-low-ram={offer?.lowRam ? "" : undefined}>
-    <Text as="h1">Let's get your first Brain running</Text>
+    <Text as="h1">{m.welcome_headsup_title()}</Text>
     {#if offer && offer.lowRam}
         <p class="text-muted-foreground">
-            Your computer is a little short on memory for a Brain (AKA Model) this size. A small one can still work,
-            just more slowly. It is a {sizeGb} GB download. You can read the tour while it arrives.
+            {m.welcome_headsup_low_ram({ size: sizeGb ?? "" })}
         </p>
         <div class="flex flex-col items-center gap-2">
-            <Button onclick={onconfirm} data-welcome-begin data-welcome-try-anyway>Try anyway</Button>
-            <Button variant="link" size="sm" onclick={ondecline} data-welcome-decline>Set up without a Model</Button>
+            <Button onclick={onconfirm} data-welcome-begin data-welcome-try-anyway>{m.models_try_anyway()}</Button>
+            <Button variant="link" size="sm" onclick={ondecline} data-welcome-decline>{m.welcome_headsup_without_model()}</Button>
         </div>
     {:else}
         <p class="text-muted-foreground">
-            Sandbox mio will prepare a computer-brain (Brain, AKA Model) and a safe place to run it.
-            {#if sizeGb}It is a {sizeGb} GB download.{/if}
-            You can read the tour while it happens.
+            {sizeGb ? m.welcome_headsup_body_with_size({ size: sizeGb }) : m.welcome_headsup_body()}
         </p>
-        {#if checking}<p class="text-muted-foreground text-sm" aria-live="polite" data-welcome-checking>Checking your computer…</p>{/if}
+        {#if checking}<p class="text-muted-foreground text-sm" aria-live="polite" data-welcome-checking>{m.welcome_headsup_checking()}</p>{/if}
         <div class="flex flex-col items-center gap-2">
-            <Button onclick={onconfirm} disabled={checking} data-welcome-begin>Start the tour and get set up</Button>
-            <Button variant="link" size="sm" onclick={ondecline} data-welcome-decline>Set up without a Model</Button>
+            <Button onclick={onconfirm} disabled={checking} data-welcome-begin>{m.welcome_headsup_start()}</Button>
+            <Button variant="link" size="sm" onclick={ondecline} data-welcome-decline>{m.welcome_headsup_without_model()}</Button>
         </div>
     {/if}
-    <AdvancedSection label="For those who know">
+    <AdvancedSection label={m.settings_for_those_who_know()}>
         <p class="text-left text-sm text-muted-foreground">
             {#if offer?.descriptor.llama}
-                Model: {offer.descriptor.label} ({offer.descriptor.llama.file}), served by llama.cpp on this computer.
+                {m.welcome_headsup_model_detail({ label: offer.descriptor.label, file: offer.descriptor.llama.file })}
             {/if}
-            Sandboxes run in Podman containers inside a virtual machine, which is set up at the same time.
+            {m.welcome_headsup_vm_detail()}
         </p>
     </AdvancedSection>
 </div>

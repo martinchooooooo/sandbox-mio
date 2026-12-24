@@ -65,15 +65,15 @@ phase done.
 ## i18n: hard-code English first, Paraglide last
 
 Paraglide strings are deliberately deferred: every key added to
-`messages/en.json` must be mirrored into every other locale file, which is
+an area's `messages/<area>/en.json` must be mirrored into every other locale file, which is
 expensive while wording is still churning. During implementation, write all
 user-facing strings as hard-coded English literals marked with a `TODO(i18n)`
-comment on the same line; do not touch `messages/*.json` or import from
+comment on the same line; do not touch `messages/` or import from
 `$lib/paraglide/messages.js` for new strings.
 
 Only after the feature works and the user has approved behaviour and wording,
 do the i18n pass as one batch: grep `TODO(i18n)` to enumerate the strings, add
-each key to `messages/en.json` and mirror it into every other locale file,
+each key to its area's `messages/<area>/en.json` and mirror it into every other locale file,
 replace each literal with its `m.<key>()` call, and finish with a grep proving
 no `TODO(i18n)` remains. Backend-originated status strings go through
 `translateStatus()` in `src/lib/sandbox.ts`, not new ad-hoc keys.

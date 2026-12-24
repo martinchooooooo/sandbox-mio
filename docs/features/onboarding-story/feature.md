@@ -2,7 +2,7 @@
 type: feature
 title: "onboarding-story"
 description: "Illustrated onboarding book inside the welcome flow, extensible by chapter, with first-run setup running in the background and reported through the activity center."
-status: in-progress
+status: implemented
 depends_on: [welcome-onboarding, activity-center]
 architecture: [docs/architecture/workspace-ui.md]
 ---
@@ -13,4 +13,4 @@ Illustrated onboarding book inside the welcome flow, extensible by chapter, with
 
 ## Status note
 
-Phases A to E are implemented. Phase F (the translation pass) waits for the English copy to be approved; until then every onboarding string except `onboarding_story_title` is a hard-coded literal under a `TODO(i18n)` marker.
+All phases (A to F) are implemented. Phase F, the translation pass, shipped with [i18n-coverage](../i18n-coverage/feature.md).

@@ -1,17 +1,21 @@
 // Act 1 · At first: the brain, the chat, and doing the work yourself.
-// TODO(i18n): every caption and label in this file.
+import { m } from "$lib/paraglide/messages.js";
 import type { Scene, ScreenButton } from "$lib/story-stage";
-import { QUESTION, STEPS } from "./copy";
+import { question, steps } from "./copy";
 
 export const meetTheBrain: Scene = ({ el, sleep, cap, think, layers }) => ({
     layout: { brain: [500, 195, 1.25] },
     async play() {
-        cap("This is a model. Think of it as a brain.");
+        cap(m.onboarding_meet_brain_cap_1());
         await sleep(1700);
         think(true);
-        cap("Give it words, and it gives words back.");
+        cap(m.onboarding_meet_brain_cap_2());
         const words: [string, number, number][] = [
-            ["answers", 290, 120], ["stories", 715, 125], ["recipes", 275, 285], ["advice", 725, 280], ["code", 500, 60],
+            [m.onboarding_meet_brain_word_answers(), 290, 120],
+            [m.onboarding_meet_brain_word_stories(), 715, 125],
+            [m.onboarding_meet_brain_word_recipes(), 275, 285],
+            [m.onboarding_meet_brain_word_advice(), 725, 280],
+            [m.onboarding_meet_brain_word_code(), 500, 60],
         ];
         for (const [w, x, y] of words) {
             el("text", { class: "word", x, y, "text-anchor": "middle" }, layers.fx, w);
@@ -19,7 +23,7 @@ export const meetTheBrain: Scene = ({ el, sleep, cap, think, layers }) => ({
         }
         think(false);
         await sleep(600);
-        cap("It can think and talk. It cannot touch anything.");
+        cap(m.onboarding_meet_brain_cap_3());
     },
 });
 
@@ -27,18 +31,18 @@ export const chatAndReply: Scene = ({ sleep, cap, think, send, at, chatSay }) =>
     layout: { you: [110, 210], chat: [340, 205], brain: [720, 205] },
     async play() {
         await sleep(900);
-        cap("You type a question into the chat.");
-        chatSay("me", QUESTION);
+        cap(m.onboarding_chat_reply_cap_1());
+        chatSay("me", question());
         await sleep(1500);
-        cap("The chat sends your words to the brain.");
-        await send(at("chat", 112, -40), at("brain", -62, 0), "your question");
+        cap(m.onboarding_chat_reply_cap_2());
+        await send(at("chat", 112, -40), at("brain", -62, 0), m.onboarding_chat_reply_packet_question());
         think(true);
-        cap("The brain thinks…");
+        cap(m.onboarding_chat_reply_cap_3());
         await sleep(1600);
         think(false);
-        cap("…and writes a reply. Just text.");
-        await send(at("brain", -62, 0), at("chat", 112, 0), "its answer", "reply");
-        chatSay("ai", STEPS);
+        cap(m.onboarding_chat_reply_cap_4());
+        await send(at("brain", -62, 0), at("chat", 112, 0), m.onboarding_chat_reply_packet_answer(), "reply");
+        chatSay("ai", steps());
     },
 });
 
@@ -47,17 +51,17 @@ export const clickAlong: Scene = ({ el, sleep, cap, chatSay, pc, scrSettings, sc
     return {
         layout: { you: [90, 215], chat: [285, 205, 0.85], brain: [520, 205, 0.7, 0.4], pc: [820, 200] },
         setup() {
-            chatSay("me", QUESTION);
-            chatSay("ai", STEPS);
+            chatSay("me", question());
+            chatSay("ai", steps());
             btns = scrSettings(pc);
         },
         async play() {
             await sleep(900);
             el("path", { class: "guide", d: "M100 290 C220 405 600 405 700 270" }, layers.fxBack);
-            cap(AUTO ? "The brain gave instructions. You do the clicking." : "Your turn: click the glowing buttons on the computer.");
+            cap(AUTO ? m.onboarding_click_along_cap_auto() : m.onboarding_click_along_cap_turn());
             await clickThrough(pc, btns, AUTO);
-            scrMsg(pc, "Your laptop", "Password changed ✓");
-            cap("Done. The brain did the thinking. You did the work.");
+            scrMsg(pc, m.onboarding_stage_your_laptop(), m.onboarding_click_along_password_changed());
+            cap(m.onboarding_click_along_cap_done());
         },
     };
 };

@@ -1,5 +1,6 @@
 // Copy reused across several pages of this chapter, so a wording change happens in one place.
-// TODO(i18n): every string in this file except the product names.
+import { m } from "$lib/paraglide/messages.js";
+import { getLocale } from "$lib/paraglide/runtime.js";
 import type { Look, Mark } from "$lib/story-stage";
 
 export interface Maker extends Look {
@@ -13,12 +14,26 @@ export interface Harness extends Mark {
     onlyFrom?: string;
 }
 
-export const QUESTION = ["How do I change my", "laptop password?"];
-export const STEPS = ["1. Open Settings", "2. Click Accounts", "3. Change password"];
-export const MY_FILES = ["Photos", "Documents", "Music", "Taxes"];
-export const BOX_FILES = ["project", "notes", "drafts", "scratch"];
+export const question = () => m.onboarding_board_question().split("\n");
+export const steps = () => [
+    m.onboarding_board_step_1(),
+    m.onboarding_board_step_2(),
+    m.onboarding_board_step_3(),
+];
+export const myFiles = () => [
+    m.onboarding_board_folder_photos(),
+    m.onboarding_board_folder_documents(),
+    m.onboarding_board_folder_music(),
+    m.onboarding_board_folder_taxes(),
+];
+export const boxFiles = () => [
+    m.onboarding_board_folder_project(),
+    m.onboarding_board_folder_notes(),
+    m.onboarding_board_folder_drafts(),
+    m.onboarding_board_folder_scratch(),
+];
 /** The one folder shared into the sandbox; also what the agent builds there. */
-export const SHARED = "Website";
+export const shared = () => m.onboarding_board_folder_website();
 
 // Real product names go out of date quickly, so they live only here; the pages lay out whatever
 // is listed. `fill` and `folds` echo each maker's logo: the only brand colours in the story.
@@ -46,6 +61,9 @@ export const HARNESSES: Harness[] = [
 export const TIED = HARNESSES.find((h) => h.onlyFrom)!;
 export const OPEN = HARNESSES.filter((h) => !h.onlyFrom).at(-1)!;
 
-/** ['a', 'b', 'c'] -> 'a, b and c', for writing the lists above into body text. */
-export const andList = (xs: string[]) =>
-    xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+/** ['a', 'b', 'c'] -> 'a, b and c' in the active locale, for writing the lists above into body text. */
+export const andList = (xs: string[]) => {
+    const locale = getLocale();
+    // British English, so the list has no comma before "and".
+    return new Intl.ListFormat(locale === "en" ? "en-GB" : locale, { style: "long", type: "conjunction" }).format(xs);
+};

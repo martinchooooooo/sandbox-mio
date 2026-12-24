@@ -38,12 +38,12 @@
         </span>
         {#if status.host}
             <span class="text-muted-foreground text-xs" data-proxy-host>
-                Running on {status.host}. <!-- TODO(i18n) -->
+                {m.proxy_running_on({ host: status.host })}
             </span>
         {/if}
         {#if iron}
             <span class="text-muted-foreground text-xs" data-proxy-non-http-blocked>
-                Traffic that ignores the proxy (raw sockets, git over SSH) is blocked: the sidecar is the sandbox's only way out. <!-- TODO(i18n) -->
+                {m.proxy_non_http_blocked()}
             </span>
         {/if}
     {/if}

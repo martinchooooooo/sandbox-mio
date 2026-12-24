@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { toast } from "svelte-sonner";
 
 import { m } from "$lib/paraglide/messages.js";
+import { formatLocale } from "$lib/locale";
 import type { ActivityEvent, Task, TaskKind, TaskStatus } from "./types";
 
 // Module-scoped store (mirrors src/lib/registry.svelte.ts): the `$state` lives above the router,
@@ -47,10 +48,10 @@ const kindLabels: Record<TaskKind, () => string> = {
     "agent-install": m.task_agent_install_label,
     "podman-startup": m.task_podman_startup_label,
     "proxy-image-pull": m.task_proxy_image_pull_label,
-    "machine-setup": () => "Setting up your workspace", // TODO(i18n)
-    "base-image-build": () => "Getting sandboxes ready", // TODO(i18n)
-    "sandbox-create": () => "Creating sandbox", // TODO(i18n)
-    "sandbox-deploy": () => "Deploying sandbox", // TODO(i18n)
+    "machine-setup": m.welcome_workspace_title,
+    "base-image-build": m.task_base_image_build_label,
+    "sandbox-create": m.task_sandbox_create_label,
+    "sandbox-deploy": m.task_sandbox_deploy_label,
 };
 
 export function taskLabel(kind: TaskKind): string {
@@ -95,13 +96,18 @@ function onTransition(prev: Task | undefined, next: Task): void {
     if (!next.status || next.status === "running") return;
     if (prev?.status === next.status) return; // already announced this terminal state
     const label = taskLabel(next.kind);
-    const subject = next.target ? `${label}: ${next.target}` : label;
+    const subject = next.target ? m.activity_task_subject({ label, target: next.target }) : label;
     if (next.status === "succeeded") {
         toast.success(m.activity_toast_succeeded({ label: subject }));
         pushEvent(m.activity_toast_succeeded({ label: subject }), "info");
     } else if (next.status === "failed") {
         toast.error(m.activity_toast_failed({ label: subject }), { duration: Infinity });
-        pushEvent(`${m.activity_toast_failed({ label: subject })}${next.error ? ` — ${next.error}` : ""}`, "error");
+        pushEvent(
+            next.error
+                ? m.activity_toast_failed_detail({ label: subject, error: next.error })
+                : m.activity_toast_failed({ label: subject }),
+            "error",
+        );
         unseenFailures += 1;
     }
 }
@@ -124,7 +130,7 @@ function pushContainerEvent(ev: Record<string, unknown>): void {
         ?? (ev.actor as Record<string, Record<string, string>>)?.attributes
         ?? {};
     const name = String(attrs.name ?? (ev.Name as string) ?? (ev.name as string) ?? ev.id ?? "");
-    const time = new Date().toLocaleTimeString();
+    const time = new Date().toLocaleTimeString(formatLocale());
     pushEvent(`[${time}] ${type} ${action}${name ? ` — ${name}` : ""}`, "info");
     if (type === "container" && name && action in ACTION_STATUS) {
         containerStatus[name] = ACTION_STATUS[action];

@@ -5,7 +5,7 @@ feature: onboarding-story
 ---
 # Onboarding Story — Build Plan
 
-This document is the build plan for putting the illustrated explainer in `onboarding-story/` into the app's first-run welcome flow. Planning started without an `01_ideas.md`: the scope came from the standalone story itself (`onboarding-story/AGENTS.md` describes its sixteen pages and fixed vocabulary) and from three stated requirements, restated under Requirements below. The welcome flow this feature extends is described in `docs/features/welcome-onboarding/02_dev.md`, and the task ledger it reports through in `docs/features/activity-center/02_dev.md`. Phases A to E are implemented; Phase F (translations) remains.
+This document is the build plan for putting the illustrated explainer in `onboarding-story/` into the app's first-run welcome flow. Planning started without an `01_ideas.md`: the scope came from the standalone story itself (`onboarding-story/AGENTS.md` describes its sixteen pages and fixed vocabulary) and from three stated requirements, restated under Requirements below. The welcome flow this feature extends is described in `docs/features/welcome-onboarding/02_dev.md`, and the task ledger it reports through in `docs/features/activity-center/02_dev.md`. All phases are implemented.
 
 ## Requirements
 
@@ -71,9 +71,9 @@ Frontend: `src/lib/onboarding/setup.svelte.ts` (`startBackgroundSetup`, `runMach
 
 `e2e/test/specs/light/onboarding-story-ui.spec.ts` proves the book registers sixteen pages and turns them, that background setup reaches its finished state and unlocks Finish, and that a failed image build turns the status pill to its attention state with a working jump to the setup cards. The mock backend answers instantly, so the running state is not observable in the light tier.
 
-## Remaining: Phase F — Translations
+## Implemented: Phase F — Translations
 
-Blocked on approval of the English copy. Enumerate the strings with a search for `TODO(i18n)` under `src/lib/onboarding/`, `src/lib/welcome/WelcomeFlow.svelte` and `src/lib/activity/`. Several markers cover a whole file (the scene scripts, `copy.ts`, the chapter component), not one line. Onboarding keys go into `messages/onboarding/{locale}.json` with the `onboarding_` prefix; the two task labels and the activity center's strings go into `messages/{locale}.json` beside the existing `task_*` and `activity_*` keys. Product names in `copy.ts` are not translated. Captions and labels drawn into the SVG are measured after drawing, so a longer translation widens its bubble or pill; check the chat bubbles and the harness pills in each locale.
+Done in `docs/features/i18n-coverage/`; the plan was: enumerate the strings with a search for `TODO(i18n)` under `src/lib/onboarding/`, `src/lib/welcome/WelcomeFlow.svelte` and `src/lib/activity/`. Several markers cover a whole file (the scene scripts, `copy.ts`, the chapter component), not one line. Onboarding keys go into `messages/onboarding/{locale}.json` with the `onboarding_` prefix; the two task labels and the activity center's strings go into `messages/{locale}.json` beside the existing `task_*` and `activity_*` keys. Product names in `copy.ts` are not translated. Captions and labels drawn into the SVG are measured after drawing, so a longer translation widens its bubble or pill; check the chat bubbles and the harness pills in each locale.
 
 ## Lifecycle / Cross-Cutting Concerns
 

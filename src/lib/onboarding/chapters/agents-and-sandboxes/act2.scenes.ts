@@ -1,5 +1,5 @@
 // Act 2 · Then: the brain gets arms (the agent) and drives the computer through a terminal.
-// TODO(i18n): every caption and label in this file.
+import { m } from "$lib/paraglide/messages.js";
 import type { Scene, ScreenButton } from "$lib/story-stage";
 
 export const armsAppear: Scene = ({ sleep, cap, pc, scrSettings, reach, typing, keys }) => ({
@@ -9,12 +9,12 @@ export const armsAppear: Scene = ({ sleep, cap, pc, scrSettings, reach, typing, 
     },
     async play() {
         await sleep(1000);
-        cap("What if the brain could reach the computer itself?");
+        cap(m.onboarding_arms_appear_cap_1());
         await sleep(1900);
-        cap("So we gave it arms.");
+        cap(m.onboarding_arms_appear_cap_2());
         await reach(keys("pc"), 1500);
         await sleep(500);
-        cap("The arms are called an agent. They do the work for you.");
+        cap(m.onboarding_arms_appear_cap_3());
         typing(true);
         await sleep(1800);
         typing(false);
@@ -30,19 +30,19 @@ export const mouseVsTerminal: Scene = ({ sleep, cap, pc, scrSettings, scrTerm, t
         },
         async play() {
             await sleep(1000);
-            cap("You use a computer by pointing and clicking.");
+            cap(m.onboarding_mouse_terminal_cap_1());
             await clickThrough(pc, btns, true);
             await sleep(600);
-            cap("An agent uses a terminal: it types commands instead.");
+            cap(m.onboarding_mouse_terminal_cap_2());
             scrTerm(pc);
             await reach(keys("pc"), 900);
             typing(true);
             await termType(pc, "passwd");
-            termPrint(pc, "New password: ••••••••");
+            termPrint(pc, m.onboarding_mouse_terminal_new_password());
             await sleep(700);
             typing(false);
-            termPrint(pc, "✓ password updated", "ok");
-            cap("Same result. No mouse needed.");
+            termPrint(pc, m.onboarding_board_password_updated(), "ok");
+            cap(m.onboarding_mouse_terminal_cap_3());
         },
     };
 };
@@ -54,30 +54,30 @@ export const theNewLoop: Scene = ({ sleep, cap, think, send, at, chatSay, pc, sc
     },
     async play() {
         await sleep(1000);
-        cap("1. You ask in the chat.");
-        chatSay("me", ["Change my laptop", "password, please"]);
+        cap(m.onboarding_new_loop_cap_1());
+        chatSay("me", m.onboarding_new_loop_bubble_request().split("\n"));
         await sleep(1300);
-        cap("2. The agent carries your request to the brain.");
-        await send(at("chat", 112, -30), at("brain", -62, 0), "request");
+        cap(m.onboarding_new_loop_cap_2());
+        await send(at("chat", 112, -30), at("brain", -62, 0), m.onboarding_board_packet_request());
         think(true);
-        cap("3. The brain decides what to do.");
+        cap(m.onboarding_new_loop_cap_3());
         await sleep(1500);
         think(false);
-        cap("4. Its reply is a command for the arms.");
+        cap(m.onboarding_new_loop_cap_4());
         await reach(keys("pc"), 800);
         await send(at("brain", 60, -14), at("pc", -50, -14), "passwd", "cmd");
         typing(true);
         await termType(pc, "passwd");
         typing(false);
-        termPrint(pc, "✓ password updated", "ok");
+        termPrint(pc, m.onboarding_board_password_updated(), "ok");
         await sleep(500);
-        cap("5. The arms report back what happened.");
-        await send(at("pc", -100, -14), at("brain", 62, -14), "it worked ✓", "reply");
+        cap(m.onboarding_new_loop_cap_5());
+        await send(at("pc", -100, -14), at("brain", 62, -14), m.onboarding_new_loop_packet_worked(), "reply");
         think(true);
         await sleep(800);
         think(false);
-        cap("6. And you get the good news.");
-        await send(at("brain", -62, 0), at("chat", 112, 0), "done", "reply");
-        chatSay("ai", ["Done! Your password", "has been changed."]);
+        cap(m.onboarding_new_loop_cap_6());
+        await send(at("brain", -62, 0), at("chat", 112, 0), m.onboarding_board_packet_done(), "reply");
+        chatSay("ai", m.onboarding_new_loop_bubble_done().split("\n"));
     },
 });

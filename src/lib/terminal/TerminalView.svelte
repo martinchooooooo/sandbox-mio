@@ -5,6 +5,7 @@
     import { Spinner } from "$lib/components/ui/spinner/index.js";
     import { parseError } from "$lib/errors";
     import WtermRenderer from "./WtermRenderer.svelte";
+    import { m } from "$lib/paraglide/messages.js";
 
     type Status = "loading" | "connecting" | "attached" | "ended" | "failed";
 
@@ -143,18 +144,18 @@
     {/key}
     {#if status === "loading" || status === "connecting"}
         <div class="absolute inset-0 flex items-center justify-center gap-2 bg-[#1e1e1e] text-sm text-neutral-300">
-            <Spinner /> Connecting to the terminal… <!-- TODO(i18n) -->
+            <Spinner /> {m.terminal_connecting()}
         </div>
     {:else if status === "ended"}
         <div class="absolute inset-x-0 bottom-0 flex items-center justify-center gap-3 bg-[#1e1e1e]/90 p-3 text-sm text-neutral-300">
-            The terminal session ended. <!-- TODO(i18n) -->
-            <Button size="sm" variant="outline" onclick={attach} data-terminal-reconnect>Reconnect</Button> <!-- TODO(i18n) -->
+            {m.terminal_ended()}
+            <Button size="sm" variant="outline" onclick={attach} data-terminal-reconnect>{m.agent_chat_reconnect()}</Button>
         </div>
     {:else if status === "failed"}
         <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#1e1e1e] p-6 text-center text-sm text-neutral-300">
-            <p>Could not connect to the terminal. <!-- TODO(i18n) --></p>
+            <p>{m.terminal_connect_failed()}</p>
             {#if error}<p class="max-w-xl break-words text-neutral-400" data-terminal-error>{error}</p>{/if}
-            <Button size="sm" onclick={rendererFailed ? retryRenderer : attach} data-terminal-retry>Retry</Button> <!-- TODO(i18n) -->
+            <Button size="sm" onclick={rendererFailed ? retryRenderer : attach} data-terminal-retry>{m.retry()}</Button>
         </div>
     {/if}
 </div>

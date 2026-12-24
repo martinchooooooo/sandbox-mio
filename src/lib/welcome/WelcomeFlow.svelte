@@ -83,7 +83,6 @@
         }
     });
 
-    // TODO(i18n): the hint and the action label.
     const headline = $derived.by((): ActivityHeadline | null => {
         const summary = setupHeadline("podman", variant === "onboarding");
         if (!summary) return null;
@@ -91,11 +90,11 @@
             ...summary,
             hint:
                 summary.state === "running"
-                    ? "While you read, we are getting your computer ready. Check on it here any time."
+                    ? m.welcome_status_hint()
                     : undefined,
             action:
                 summary.state === "attention" && step !== "actions"
-                    ? { label: "Go to setup", onclick: () => (step = "actions") }
+                    ? { label: m.welcome_go_to_setup(), onclick: () => (step = "actions") }
                     : undefined,
         };
     });
@@ -123,36 +122,31 @@
         <HeadsUpStep onconfirm={confirmHeadsUp} ondecline={declineModel} />
     {:else if step === "story"}
         <div class="flex w-full flex-col items-center gap-2">
-            <!-- TODO(i18n): the finish label and the skip link. -->
             <OnboardingBook
                 onfinish={() => (step = "actions")}
-                finishLabel="Finish the tour →"
+                finishLabel={m.welcome_finish_tour()}
                 class="max-h-[calc(100vh-9.5rem)] min-h-[420px]"
             />
-            <!-- TODO(i18n) -->
-            <Button variant="link" size="sm" onclick={() => (step = "actions")} data-welcome-skip>Skip the tour</Button>
+            <Button variant="link" size="sm" onclick={() => (step = "actions")} data-welcome-skip>{m.welcome_skip_tour()}</Button>
         </div>
     {:else}
         <div class="w-full max-w-3xl space-y-6 pb-16">
-            <!-- TODO(i18n) -->
-            <Text as="h1" class="text-center">Getting things ready</Text>
+            <Text as="h1" class="text-center">{m.setup_getting_ready()}</Text>
             <SetupProgress showModel={variant === "onboarding"} onleave={variant === "onboarding" ? cancelHandoffToList : undefined} />
             {#if variant === "onboarding" && firstSandboxReady()}
-                <!-- TODO(i18n) -->
                 <div class="text-center space-y-2" data-welcome-handoff={handoffPhase()}>
                     {#if handoffPhase() === "failed"}
-                        <p class="text-destructive text-sm">Your first sandbox did not come together. {handoffError()}</p>
-                        <Button onclick={retryHandoff}>Try again</Button>
+                        <p class="text-destructive text-sm">{m.welcome_handoff_failed({ error: handoffError() })}</p>
+                        <Button onclick={retryHandoff}>{m.welcome_try_again()}</Button>
                     {:else}
-                        <p class="text-sm font-medium">Opening your first sandbox, hello world…</p>
+                        <p class="text-sm font-medium">{m.welcome_handoff_opening()}</p>
                     {/if}
                 </div>
             {/if}
             <div class="flex items-center justify-center gap-3">
-                <!-- TODO(i18n) -->
-                <Button variant="outline" onclick={() => (step = "story")} data-welcome-back-to-story>← Back to the tour</Button>
+                <Button variant="outline" onclick={() => (step = "story")} data-welcome-back-to-story>{m.welcome_back_to_tour()}</Button>
                 {#if variant === "onboarding"}
-                    <Button variant="outline" loading={cancelling} onclick={cancelHandoffToList} data-welcome-cancel>Go to my sandbox list</Button>
+                    <Button variant="outline" loading={cancelling} onclick={cancelHandoffToList} data-welcome-cancel>{m.welcome_go_to_sandbox_list()}</Button>
                 {/if}
             </div>
         </div>

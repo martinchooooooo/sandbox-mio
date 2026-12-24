@@ -37,7 +37,9 @@
         switch (fwd.kind.kind) {
             case "agent-web": return m.projects_agents();
             case "inference": return m.ports_kind_local_model();
-            case "exposed": return fwd.autoDetected ? `Auto :${fwd.kind.targetPort}` : `Exposed :${fwd.kind.targetPort}`; // TODO(i18n)
+            case "exposed": return fwd.autoDetected
+                ? m.ports_label_auto({ port: fwd.kind.targetPort })
+                : m.ports_label_exposed({ port: fwd.kind.targetPort });
         }
     }
 
@@ -92,8 +94,7 @@
                         http://127.0.0.1:{fwd.hostPort}/
                     </button>
                     {#if fwd.kind.kind === "exposed" && !isManaged(fwd)}
-                        <!-- TODO(i18n) -->
-                        <Button variant="ghost" size="icon" disabled={portBusy} title="Stop exposing"
+                        <Button variant="ghost" size="icon" disabled={portBusy} title={m.ports_stop_exposing()}
                             onclick={() => removeExposedPort(fwd.kind.kind === "exposed" ? fwd.kind.targetPort : 0)}>
                             ✕
                         </Button>
@@ -102,23 +103,21 @@
             {/each}
         </div>
     {:else}
-        <!-- TODO(i18n) -->
-        <span class="text-muted-foreground text-xs">No ports open.</span>
+        <span class="text-muted-foreground text-xs">{m.ports_empty()}</span>
     {/if}
     <div class="flex items-center gap-2">
         <input
             type="number"
             min="1"
             max="65535"
-            placeholder="Expose a port (e.g. 3000)"
+            placeholder={m.ports_expose_placeholder()}
             bind:value={newPort}
             class="flex-1 rounded border bg-background px-2 py-1 text-xs disabled:opacity-50"
             disabled={portBusy}
             onkeydown={(e) => e.key === "Enter" && addExposedPort()}
         />
         <Button size="sm" disabled={portBusy || !newPort} onclick={addExposedPort}>
-            <!-- TODO(i18n) -->
-            Expose
+            {m.ports_expose()}
         </Button>
     </div>
     {#if portError}

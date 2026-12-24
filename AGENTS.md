@@ -11,7 +11,7 @@ Sandbox-mio is a Tauri 2 desktop app (Windows-first) that manages per-project "s
 | `paseo-plugins/` | App-owned Paseo plugins (TypeScript) shipped in the binary and loaded by every sandbox's Paseo daemon | `paseo-plugins/AGENTS.md` |
 | `docs/architecture/` | A brief, high-level picture of how the system works today, one document per subsystem; read before planning or changing a subsystem | `docs/architecture/overview.md` |
 | `docs/features/<name>/` | Feature plans and their history: `feature.md` (status), core `01_ideas.md` → `02_dev.md` → `03_e2e.md`, optional `04_improvements.md` and `05_dev_review.md` | `docs/features/README.md` |
-| `messages/` | Paraglide locale files (`en.json`, `de.json`, `ru.json`) | Translations section below |
+| `messages/` | Paraglide locale files, `messages/<area>/<locale>.json` (`en`, `de`, `ru`, `es`) | Translations section below |
 
 Read the orientation doc for an area before editing files in that area. `AGENTS.md` files in subdirectories override the root file for their subtree.
 
@@ -129,11 +129,27 @@ If retro-ui-svelte has no registry item for the component (check `https://retrou
 
 # Translations (i18n)
 
-The app uses [Paraglide JS](https://paraglidejs.com/sveltekit) for internationalisation. Translation strings live in `messages/` as JSON files named by locale (e.g. `messages/en.json`, `messages/de.json`, `messages/ru.json`). Onboarding strings live in their own files, `messages/onboarding/{locale}.json`, with keys prefixed `onboarding_`; both sets are merged into the one `m` object by the path patterns in `project.inlang/settings.json` (see `src/lib/onboarding/AGENTS.md`).
+The app uses [Paraglide JS](https://paraglidejs.com/sveltekit) for internationalisation, in English (`en`, the base locale), German (`de`), Russian (`ru`) and Spanish (`es`, neutral Latin American). Translation strings live in `messages/<area>/<locale>.json`, one directory per feature area. Every directory is listed in the path patterns in `project.inlang/settings.json`, and all files merge into the one `m` object, so a key is unique across areas.
+
+| Area | Strings |
+|---|---|
+| `common` | Words shared by several areas (Copy, Close, Dismiss), container and sync status, app updates |
+| `workspace` | Sidebar, title bar, Manage dashboard, remote deploys, terminal, health |
+| `projects` | Home page, sandbox cards, the create card |
+| `agents`, `agent-chat` | Agent install and login; the native chat |
+| `network` | Network policy, traffic panel, ports, SSH access |
+| `credentials`, `models`, `settings`, `activity` | The page or panel of that name |
+| `setup` | Welcome flow, first-run setup, Podman machine |
+| `onboarding` | The illustrated onboarding book and its drawings; keys prefixed `onboarding_` |
 
 ## Adding or editing a translation key
 
-Add the new key to `messages/en.json` first, then mirror the key in every other locale file (`messages/de.json`, `messages/ru.json`, etc.). Import the generated `m` object from `$lib/paraglide/messages.js` and call the key as a function (e.g. `m.my_key()`).
+Add the new key to the `en.json` of its area first, then mirror the key into every other locale file of that area. Reuse a `common` key before adding a duplicate. Import the generated `m` object from `$lib/paraglide/messages.js` and call the key as a function (e.g. `m.my_key()`).
+
+- An empty string is a value: Paraglide renders it as blank text, while a missing key falls back to English. Use `""` only as a work-in-progress placeholder, and leave none in a finished change.
+- Write one message per sentence with `{placeholders}`; never join translated fragments, because word order differs between languages. Counted nouns use a plural message (example: `dashboard_summary_ports`); Russian needs `one`, `few`, `many` and `other`.
+- Inline markup goes into the message as `{#code}…{/code}` and is rendered with `src/lib/components/RichText.svelte`.
+- A new area needs its own path pattern in `project.inlang/settings.json`. A new locale needs an entry in `locales` there, a file in every area, and its own name in `src/lib/settings/AppearanceCard.svelte`.
 
 ## Translating dynamic status strings
 
@@ -205,7 +221,7 @@ Good — states the constraint the code can't show:
 |---|---|---|
 | New Tauri command exists in Rust but the frontend call rejects with "command not found" | Command function not added to the `tauri::generate_handler![]` inventory in `src-tauri/src/commands/mod.rs` | Add the command's `<domain>::<name>` path to `tauri::generate_handler![]` in `src-tauri/src/commands/mod.rs` |
 | New `AppError` variant does not compile | `kind()` in `src-tauri/src/error.rs` has an exhaustive match over variants | Add a `kind()` arm in `src-tauri/src/error.rs` and mirror the string in `AppErrorKind` in `src/lib/errors.ts` |
-| A status badge shows a raw English string like `up-to-date` in non-English locales | Backend emitted a status value with no `status_<value>` key | Add `status_<value>` to every file in `messages/` and an entry to the `map` in `translateStatus()` (`src/lib/sandbox.ts`) |
+| A status badge shows a raw English string like `up-to-date` in non-English locales | Backend emitted a status value with no `status_<value>` key | Add `status_<value>` to every file in `messages/common/` and an entry to the `map` in `translateStatus()` (`src/lib/sandbox.ts`) |
 | `cargo xtask dev --setup` panics with `SHA-256 mismatch` after a bundled-binary version bump | `MUTAGEN_VERSION`, `LLAMA_VERSION` and `PODMAN_VERSION` in `xtask/src/binaries.rs` each have a `*_SHA256` constant that every download is verified against | Bump the digest in the same change, from the release's published checksum (`docs/features/xtask-hardening/02_dev.md`, Resolved Decision 5) |
 | Containerfile change has no effect on new sandboxes | `ensure_base_image` short-circuits on `podman image exists`, so an unchanged image tag keeps the stale image | Bump `BASE_IMAGE_VERSION` in `src-tauri/crates/provider/src/image.rs` whenever `src-tauri/resources/Containerfile` changes |
 | Feature works with `cargo xtask e2e light` but fails against real Podman | The `light` tier runs entirely against in-memory mocks (`MIO_MOCK_BACKEND=1`) and proves UI/store logic only | Write or run the feature's `standard` tier spec (`e2e/test/specs/standard/`); `e2e/AGENTS.md` defines `standard` as the default tier |

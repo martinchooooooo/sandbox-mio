@@ -5,6 +5,7 @@
     import { Switch } from "$lib/components/ui/switch";
     import PencilIcon from "@lucide/svelte/icons/pencil";
     import { m } from "$lib/paraglide/messages.js";
+    import RichText from "$lib/components/RichText.svelte";
     import NetPolicyProposalDialog from "./NetPolicyProposalDialog.svelte";
     import type { ApplyReport, NetRule, NetPolicy, Proposal, SecretBinding, UnstampedBinding } from "./net-policy";
 
@@ -20,7 +21,10 @@
 
     // The iron-proxy dialect: host allows and CIDR denies only, applied without a recreate
     // (docs/features/podman-egress-boundary/02_dev.md, Resolved Decision 6).
-    const TARGET_PLACEHOLDER = "host, *.suffix, or CIDR to deny"; // TODO(i18n)
+    const ACTION_LABELS: Record<NetRule["action"], () => string> = {
+        allow: m.netpolicy_action_allow,
+        deny: m.netpolicy_action_deny,
+    };
 
     let policy = $state<NetPolicy | null>(null);
     let baseRevision = $state(0);
@@ -296,15 +300,15 @@
         <div class="flex flex-wrap items-center gap-2 rounded bg-amber-100 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200" data-net-policy-proposal>
             <span class="flex-1">
                 {#if proposal}
-                    The workspace file has network policy changes that are not applied. <!-- TODO(i18n) -->
+                    {m.netpolicy_proposal_pending()}
                 {:else}
-                    The workspace file cannot be used: {proposalError} <!-- TODO(i18n) -->
+                    {m.netpolicy_proposal_unusable({ error: proposalError ?? "" })}
                 {/if}
             </span>
             {#if proposal}
-                <Button size="sm" disabled={busy} onclick={() => (reviewOpen = true)} data-net-policy-review>Review <!-- TODO(i18n) --></Button>
+                <Button size="sm" disabled={busy} onclick={() => (reviewOpen = true)} data-net-policy-review>{m.netpolicy_review()}</Button>
             {/if}
-            <Button size="sm" variant="outline" disabled={busy} onclick={discardProposal} data-net-policy-discard>Discard <!-- TODO(i18n) --></Button>
+            <Button size="sm" variant="outline" disabled={busy} onclick={discardProposal} data-net-policy-discard>{m.netpolicy_discard()}</Button>
         </div>
     {/if}
 
@@ -325,9 +329,9 @@
 
         <span class="text-muted-foreground text-xs">
             {#if policy.egress === "allowlist"}
-                Only hosts allowed below are reachable. <!-- TODO(i18n) -->
+                {m.netpolicy_mode_allowlist_hint()}
             {:else}
-                Every public host is reachable; the traffic panel marks requests an allowlist would block. <!-- TODO(i18n) -->
+                {m.netpolicy_mode_open_hint()}
             {/if}
         </span>
 
@@ -335,7 +339,7 @@
             <div class="flex flex-col gap-1" data-net-policy-rules>
                 {#each policy.rules as rule, i (i)}
                     <div class="flex items-center gap-2 rounded bg-muted px-2 py-1 text-xs" data-net-policy-rule>
-                        <span class={rule.action === "deny" ? "text-destructive" : ""}>{rule.action}</span>
+                        <span class={rule.action === "deny" ? "text-destructive" : ""}>{ACTION_LABELS[rule.action]()}</span>
                         <span class="flex-1 truncate font-mono">{targetLabel(rule)}</span>
                         <Button variant="ghost" size="icon" disabled={locked || i === 0} onclick={() => moveRule(i, -1)}>↑</Button>
                         <Button variant="ghost" size="icon" disabled={locked || i === policy.rules.length - 1} onclick={() => moveRule(i, 1)}>↓</Button>
@@ -350,16 +354,16 @@
 
         <div class="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" disabled={locked}
-                onclick={() => (newAction = newAction === "allow" ? "deny" : "allow")}>{newAction}</Button>
+                onclick={() => (newAction = newAction === "allow" ? "deny" : "allow")}>{ACTION_LABELS[newAction]()}</Button>
             <input class="w-40 rounded border bg-background px-2 py-1 text-xs disabled:opacity-50"
-                placeholder={TARGET_PLACEHOLDER}
+                placeholder={m.netpolicy_target_placeholder()}
                 bind:value={newTarget} disabled={locked} data-net-policy-target />
             <Button size="sm" disabled={locked} onclick={addRule} data-net-policy-add-rule>
                 {m.rule_add()}
             </Button>
         </div>
         <span class="text-muted-foreground text-xs" data-net-policy-sidecar-hint>
-            Allow rules take hostnames and deny rules take CIDR ranges. An allowed host is reachable on every port, and *.example.com also allows example.com. <!-- TODO(i18n) -->
+            {m.netpolicy_rule_hint()}
         </span>
 
         <span class="text-muted-foreground mt-2 border-t pt-2 text-xs shrink-0" data-secrets-heading>
@@ -382,8 +386,11 @@
             {/if}
             {#if unstampedByVar.has(binding.envVar)}
                 <span class="text-xs text-amber-700 dark:text-amber-300" data-net-policy-unstamped={binding.envVar}>
-                    Added after this sandbox was created, so ${binding.envVar} is unset inside it. Export it by hand: <!-- TODO(i18n) -->
-                    <code class="font-mono">export {binding.envVar}={unstampedByVar.get(binding.envVar)}</code>
+                    {#snippet exportCommand(text: string)}<code class="font-mono">{text}</code>{/snippet}
+                    <RichText
+                        parts={m.netpolicy_unstamped.parts({ envVar: binding.envVar, value: unstampedByVar.get(binding.envVar) ?? "" })}
+                        tags={{ code: exportCommand }}
+                    />
                 </span>
             {/if}
         {/each}
@@ -401,7 +408,7 @@
                 {m.netpolicy_save()}
             </Button>
             <span class="text-muted-foreground text-xs">
-                Saving applies the policy to the running sidecar at once. <!-- TODO(i18n) -->
+                {m.netpolicy_saving_hint()}
             </span>
         </div>
 
@@ -412,9 +419,9 @@
         {#if report}
             <span class="text-muted-foreground text-xs" data-net-policy-apply-report>
                 {#if report.missingSecrets.length > 0}
-                    Applied. No value is stored for {report.missingSecrets.map((v) => "$" + v).join(", ")}, so those placeholders pass through unswapped. <!-- TODO(i18n) -->
+                    {m.netpolicy_applied_missing({ names: report.missingSecrets.map((v) => "$" + v).join(", ") })}
                 {:else}
-                    Applied. <!-- TODO(i18n) -->
+                    {m.netpolicy_applied()}
                 {/if}
             </span>
         {/if}

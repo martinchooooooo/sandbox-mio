@@ -1,5 +1,5 @@
 // Act 3 · Out in the world: many brains, many arms, many tools, and why that makes them hard to compare.
-// TODO(i18n): every caption and label in this file except the product names.
+import { m } from "$lib/paraglide/messages.js";
 import type { Scene, StoryStage, ToolKind } from "$lib/story-stage";
 import { HARNESSES, MAKERS, OPEN, TIED, type Harness, type Maker } from "./copy";
 
@@ -8,7 +8,7 @@ interface Brain {
     look: Maker;
 }
 
-const BRAINS: Brain[] = MAKERS.flatMap((m) => m.models.map((name) => ({ name, look: m })));
+const BRAINS: Brain[] = MAKERS.flatMap((maker) => maker.models.map((name) => ({ name, look: maker })));
 
 /** Whether harness `h` can drive `brain`; either may be missing while nothing is picked yet. */
 const fits = (h: Harness | undefined, brain: Brain | undefined) =>
@@ -34,8 +34,8 @@ interface Group {
 /** Makers split into two rows with about the same number of brains, each row centred, so the lineup adapts when MAKERS changes. */
 function lineup(): Group[] {
     const groups: Group[] = [
-        ...MAKERS.map((m) => ({ name: m.name, models: m.models, look: m as Maker | null })),
-        { name: "…and more", models: ["?"], look: null },
+        ...MAKERS.map((maker) => ({ name: maker.name, models: maker.models, look: maker as Maker | null })),
+        { name: m.onboarding_brains_and_more(), models: ["?"], look: null },
     ].map((g) => ({ ...g, w: g.models.length * SLOT + 16, x0: 0, y: 0, xs: [] }));
     const half = Math.ceil(groups.reduce((n, g) => n + g.models.length, 0) / 2);
     let split = 0;
@@ -73,10 +73,10 @@ export const manyBrains: Scene = ({ el, sleep, tween, cap, place, drawBrain, lay
         layout: { brain: [500, 215, 1.1] },
         async play() {
             await sleep(900);
-            cap("There isn't just one brain.");
+            cap(m.onboarding_brains_cap_1());
             await sleep(1600);
             place("brain", [500, 215, 0.3, 0]);
-            cap("Different companies build their own, and give them names.");
+            cap(m.onboarding_brains_cap_2());
             // Groups start a beat apart without waiting for each other, so the lineup cascades out.
             const flights: Promise<SVGGElement | null>[] = [];
             for (const g of lineup()) {
@@ -85,17 +85,17 @@ export const manyBrains: Scene = ({ el, sleep, tween, cap, place, drawBrain, lay
                 flights.push(...g.models.map((name, i) => flyOut(name, g.xs[i], g.y, g.look)));
                 await sleep(300);
             }
-            const minis = (await Promise.all(flights)).filter((m) => m !== null);
+            const minis = (await Promise.all(flights)).filter((mini) => mini !== null);
             await sleep(1200);
-            cap("Some are quicker, some think more carefully, some cost less.");
+            cap(m.onboarding_brains_cap_3());
             // Different pulse speeds hint that each brain thinks at its own pace.
-            minis.forEach((m, i) => {
-                m.style.animationDuration = `${0.3 + (i % 3) * 0.22}s`;
-                m.classList.add("thinking");
+            minis.forEach((mini, i) => {
+                mini.style.animationDuration = `${0.3 + (i % 3) * 0.22}s`;
+                mini.classList.add("thinking");
             });
             await sleep(3400);
-            minis.forEach((m) => m.classList.remove("thinking"));
-            cap("But they all work the same way: words in, words out.");
+            minis.forEach((mini) => mini.classList.remove("thinking"));
+            cap(m.onboarding_brains_cap_4());
         },
     };
 };
@@ -122,32 +122,35 @@ export const manyNames: Scene = (s) => {
         async play() {
             await sleep(900);
             await reach(keys("pc"), 900);
-            cap("Out in the world, the arms go by many names.");
+            cap(m.onboarding_names_cap_1());
             const words: SVGTextElement[] = [];
             const names: [string, number, number][] = [
-                ["agent harness", 330, 80], ["coding agent", 590, 62], ["AI agent", 330, 395], ["harness", 590, 395],
+                [m.onboarding_names_word_agent_harness(), 330, 80],
+                [m.onboarding_names_word_coding_agent(), 590, 62],
+                [m.onboarding_names_word_ai_agent(), 330, 395],
+                [m.onboarding_names_word_harness(), 590, 395],
             ];
             for (const [w, x, y] of names) {
                 words.push(el("text", { class: "word", x, y, "text-anchor": "middle" }, layers.fx, w));
                 await sleep(550);
             }
             await sleep(1400);
-            cap("In this story, we simply call them the agent.");
+            cap(m.onboarding_names_cap_2());
             words.forEach((w) => w.classList.add("out"));
-            armsName("Agent · the arms");
+            armsName(m.onboarding_stage_arms_label());
             await sleep(2400);
 
-            cap("Different companies build different arms.");
-            el("text", { class: "maker rise", x: 865, y: 76, "text-anchor": "middle" }, layers.fx, "Agent harnesses");
+            cap(m.onboarding_names_cap_3());
+            el("text", { class: "maker rise", x: 865, y: 76, "text-anchor": "middle" }, layers.fx, m.onboarding_names_heading_harnesses());
             const pills = new Map<Harness, SVGGElement>();
             const pick = (h: Harness) => {
                 pills.forEach((p) => p.classList.remove("on"));
                 pills.get(h)?.classList.add("on");
                 armsName(h.name, h);
             };
-            const swapBrain = (m: Maker, model = m.models[0]) => {
-                relabel("brain", `Model · ${model}`);
-                paintBrain(actors.brain.inner, m);
+            const swapBrain = (maker: Maker, model = maker.models[0]) => {
+                relabel("brain", m.onboarding_names_brain_label({ model }));
+                paintBrain(actors.brain.inner, maker);
             };
             for (const [i, h] of HARNESSES.entries()) {
                 pills.set(h, pill(h, 865, 112 + i * 48));
@@ -159,28 +162,28 @@ export const manyNames: Scene = (s) => {
             }
             await sleep(600);
 
-            cap("Some only work with one company's brains.");
+            cap(m.onboarding_names_cap_4());
             pick(TIED);
-            swapBrain(MAKERS.find((m) => m.name === TIED.onlyFrom)!);
+            swapBrain(MAKERS.find((maker) => maker.name === TIED.onlyFrom)!);
             think(true);
             typing(true);
             await sleep(1800);
             think(false);
             typing(false);
-            cap(`${TIED.name} can't use a brain from anyone but ${TIED.onlyFrom}.`);
-            swapBrain(MAKERS.find((m) => m.name !== TIED.onlyFrom)!);
+            cap(m.onboarding_names_cap_5({ harness: TIED.name, maker: TIED.onlyFrom! }));
+            swapBrain(MAKERS.find((maker) => maker.name !== TIED.onlyFrom)!);
             await reach(at("brain", 95, 0), 600);
             jolt("brain", "shake");
             const no = el("text", { class: "nofit rise", x: at("brain", 160, 0)[0], y: at("brain", 0, 14)[1], "text-anchor": "middle" }, layers.fx, "✕");
             await sleep(2600);
             no.remove();
 
-            cap(`Others, like ${OPEN.name}, take any brain you like.`);
+            cap(m.onboarding_names_cap_6({ harness: OPEN.name }));
             pick(OPEN);
             await reach(keys("pc"), 700);
             // Every other maker keeps the beat short while still showing a spread of brains.
-            for (const m of MAKERS.filter((_, i) => i % 2 === 0)) {
-                swapBrain(m);
+            for (const maker of MAKERS.filter((_, i) => i % 2 === 0)) {
+                swapBrain(maker);
                 think(true);
                 typing(true);
                 await sleep(1300);
@@ -194,18 +197,27 @@ export const manyNames: Scene = (s) => {
 
 // ----- the toolbox -----
 
-const KIT: [ToolKind, string][] = [
-    ["terminal", "Terminal"], ["read", "Read file"], ["edit", "Edit file"], ["find", "Find files"],
-    ["web", "Web search"], ["browser", "Browser"], ["todo", "To-do list"], ["image", "Images"],
-    ["memory", "Memory"], ["email", "Email"], ["calendar", "Calendar"], ["ask", "Ask you"],
+const kit = (): [ToolKind, string][] => [
+    ["terminal", m.onboarding_term_terminal()],
+    ["read", m.onboarding_tools_name_read()],
+    ["edit", m.onboarding_tools_name_edit()],
+    ["find", m.onboarding_tools_name_find()],
+    ["web", m.onboarding_tools_name_web()],
+    ["browser", m.onboarding_tools_name_browser()],
+    ["todo", m.onboarding_tools_name_todo()],
+    ["image", m.onboarding_tools_name_image()],
+    ["memory", m.onboarding_tools_name_memory()],
+    ["email", m.onboarding_board_email()],
+    ["calendar", m.onboarding_tools_name_calendar()],
+    ["ask", m.onboarding_tools_name_ask()],
 ];
 const tileAt = (i: number): [number, number] => [345 + (i % 4) * 80, 110 + Math.floor(i / 4) * 90];
 // [tile index, caption, what the tool does on the computer]
-const JOBS: [number, string, string][] = [
-    [1, "Read a file.", "read notes.txt"],
-    [4, "Search the web.", 'search "cake recipes"'],
-    [2, "Edit a file.", "edit shopping-list"],
-    [0, "Run a command.", "build website"],
+const jobs = (): [number, string, string][] => [
+    [1, m.onboarding_tools_job_read(), "read notes.txt"],
+    [4, m.onboarding_tools_job_search(), 'search "cake recipes"'],
+    [2, m.onboarding_tools_job_edit(), "edit shopping-list"],
+    [0, m.onboarding_tools_job_run(), "build website"],
 ];
 
 export const armsCarryTools: Scene = ({ sleep, cap, send, at, pc, scrTerm, termPrint, reach, typing, tool, layers }) => ({
@@ -214,18 +226,19 @@ export const armsCarryTools: Scene = ({ sleep, cap, send, at, pc, scrTerm, termP
         scrTerm(pc);
     },
     async play() {
+        const tools = kit();
         await sleep(800);
-        cap("The arms don't work bare-handed. They pick up tools.");
+        cap(m.onboarding_tools_cap_1());
         // Tiles go behind the arms layer so the hands show on top of the tool they hold.
         const tiles: SVGGElement[] = [];
         for (let i = 0; i < 6; i++) {
-            tiles.push(tool(layers.fxBack, ...KIT[i], ...tileAt(i)));
+            tiles.push(tool(layers.fxBack, ...tools[i], ...tileAt(i)));
             await sleep(220);
         }
         await sleep(1200);
-        cap("The brain picks the tool. The arms use it.");
+        cap(m.onboarding_tools_cap_2());
         await sleep(1600);
-        for (const [i, line, job] of JOBS) {
+        for (const [i, line, job] of jobs()) {
             const [x, y] = tileAt(i);
             await reach([x, y], 650);
             tiles[i].classList.add("hot");
@@ -239,13 +252,13 @@ export const armsCarryTools: Scene = ({ sleep, cap, send, at, pc, scrTerm, termP
         }
         tiles.forEach((t) => t.classList.remove("used"));
 
-        cap("Some agents carry just a handful of tools.");
+        cap(m.onboarding_tools_cap_3());
         tiles.slice(3).forEach((t) => t.classList.add("dim"));
         await sleep(2600);
-        cap("Others carry dozens, and many let you add your own.");
+        cap(m.onboarding_tools_cap_4());
         tiles.forEach((t) => t.classList.remove("dim"));
-        for (let i = 6; i < KIT.length; i++) {
-            tiles.push(tool(layers.fxBack, ...KIT[i], ...tileAt(i)));
+        for (let i = 6; i < tools.length; i++) {
+            tiles.push(tool(layers.fxBack, ...tools[i], ...tileAt(i)));
             await sleep(200);
         }
     },
@@ -322,18 +335,29 @@ export const hardToCompare: Scene = (s) => {
         async play() {
             const fx = layers.fx;
             await sleep(800);
-            cap("What you actually use is a mix of parts.");
+            cap(m.onboarding_compare_cap_1());
             const specs: CardSpec[] = [
-                ["Brain", (g) => drawBrain(el("g", { transform: "scale(0.4)" }, g)), BRAINS.map((b) => b.name),
+                [m.onboarding_compare_head_brain(), (g) => drawBrain(el("g", { transform: "scale(0.4)" }, g)), BRAINS.map((b) => b.name),
                     (i, icon) => paintBrain(icon, BRAINS[i].look)],
-                ["Arms", (g) => drawArmIcon(g, null), HARNESSES.map((h) => h.name),
+                [m.onboarding_compare_head_arms(), (g) => drawArmIcon(g, null), HARNESSES.map((h) => h.name),
                     (i, icon) => drawArmIcon(icon, HARNESSES[i])],
-                ["Tools", (g) => {
+                [m.onboarding_compare_head_tools(), (g) => {
                     tool(g, "read", "", -16, 6);
                     tool(g, "terminal", "", 16, -6);
-                }, ["4 tools", "12 tools", "30+ tools", "7 tools", "20 tools"]],
-                ["And more", (g) => [-18, 0, 18].forEach((cx) => el("circle", { class: "pip", cx, cy: 0, r: 6 }, g)),
-                    ["your instructions", "its settings", "how you ask", "the task itself"]],
+                }, [
+                    m.onboarding_compare_tool_count({ count: 4 }),
+                    m.onboarding_compare_tool_count({ count: 12 }),
+                    m.onboarding_compare_tool_count_many(),
+                    m.onboarding_compare_tool_count({ count: 7 }),
+                    m.onboarding_compare_tool_count({ count: 20 }),
+                ]],
+                [m.onboarding_compare_head_more(), (g) => [-18, 0, 18].forEach((cx) => el("circle", { class: "pip", cx, cy: 0, r: 6 }, g)),
+                    [
+                        m.onboarding_compare_more_instructions(),
+                        m.onboarding_compare_more_settings(),
+                        m.onboarding_compare_more_asking(),
+                        m.onboarding_compare_more_task(),
+                    ]],
             ];
             const cards: Card[] = [];
             for (const [i, spec] of specs.entries()) {
@@ -349,22 +373,26 @@ export const hardToCompare: Scene = (s) => {
             const sub = el("text", { class: "result-sub", x: 500, y: 356, "text-anchor": "middle" }, fx);
             await sleep(900);
 
-            cap("A brain…");
+            cap(m.onboarding_compare_cap_2());
             await spin(cards[0], 10);
-            cap("…in a set of arms…");
+            cap(m.onboarding_compare_cap_3());
             await spin(cards[1], 9);
-            cap("…carrying some tools…");
+            cap(m.onboarding_compare_cap_4());
             await spin(cards[2], 7);
-            cap("…plus its instructions, settings, and how you ask.");
+            cap(m.onboarding_compare_cap_5());
             await spin(cards[3], 8);
             await sleep(500);
-            result.textContent = "= one particular agent";
+            result.textContent = m.onboarding_compare_result_one();
             pop(result);
-            cap("Together, they make one particular agent.");
+            cap(m.onboarding_compare_cap_6());
             await sleep(2400);
 
-            cap("Change any one part, and you get a different agent.");
-            const swaps: [number, string][] = [[1, "= a different agent"], [0, "= a different agent again"], [2, "= yet another agent"]];
+            cap(m.onboarding_compare_cap_7());
+            const swaps: [number, string][] = [
+                [1, m.onboarding_compare_result_different()],
+                [0, m.onboarding_compare_result_again()],
+                [2, m.onboarding_compare_result_another()],
+            ];
             for (const [k, text] of swaps) {
                 await spin(cards[k], 6 + k);
                 result.textContent = text;
@@ -372,11 +400,11 @@ export const hardToCompare: Scene = (s) => {
                 await sleep(1400);
             }
 
-            cap('So "which AI is best?" rarely has a simple answer.');
-            result.textContent = "= hundreds of possible agents";
+            cap(m.onboarding_compare_cap_8());
+            result.textContent = m.onboarding_compare_result_hundreds();
             pop(result);
             const pairs = HARNESSES.reduce((n, h) => n + BRAINS.filter((b) => fits(h, b)).length, 0);
-            sub.textContent = `Just the ${BRAINS.length} brains and ${HARNESSES.length} harnesses in this story make ${pairs} working pairs, before tools or settings.`;
+            sub.textContent = m.onboarding_compare_pairs({ brains: BRAINS.length, harnesses: HARNESSES.length, pairs });
             pop(sub);
         },
     };

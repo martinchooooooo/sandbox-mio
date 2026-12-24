@@ -27,6 +27,7 @@ import {
     startError,
     startPodman,
 } from "$lib/podman/setup.svelte";
+import { m } from "$lib/paraglide/messages.js";
 
 /**
  * First-run setup as one shared run of four jobs: machine, base image, model and the first sandbox.
@@ -155,7 +156,7 @@ export function startModelSetup(): Promise<void> {
         const offer = modelOffer();
         if (offer) return runModelSetup(offer.descriptor);
         // No offer must not dead-end the progress page: an error surfaces its skip path.
-        model = { ...model, error: "Your computer could not be checked for a Model that fits." };
+        model = { ...model, error: m.setup_error_no_model_fit() };
     })());
     return modelJob;
 }
@@ -254,7 +255,7 @@ function waitForCreate(): Promise<string> {
                 resolve(state.error);
             } else if (Date.now() > deadline) {
                 clearInterval(timer);
-                resolve("Creating the sandbox took too long.");
+                resolve(m.setup_error_create_timeout());
             }
         }, 400);
     });
@@ -289,7 +290,7 @@ async function ensurePiInstalled(): Promise<void> {
     const workspacePath = sandboxesList().find((p) => p.name === FIRST_SANDBOX)?.workspace_path;
     const pi = agentsById(["pi"])[0];
     if (!workspacePath || !pi) return;
-    sandbox.step = "Installing pi"; // TODO(i18n)
+    sandbox.step = m.setup_installing_pi();
     try {
         const packages = await listPackages(workspacePath);
         if (!pi.misePackages.every((p) => packages.includes(miseKey(p)))) {
@@ -325,7 +326,7 @@ async function runFirstSandbox(): Promise<void> {
             });
             // A refused start is fine only when a create or the sandbox itself is already there to wait on.
             if (!started && !creationSettled().done && !pendingCreates().some((p) => p.name === FIRST_SANDBOX)) {
-                throw { kind: "Backend", message: "The sandbox could not be started." };
+                throw { kind: "Backend", message: m.setup_error_create_refused() };
             }
             const failure = await waitForCreate();
             if (failure) throw { kind: "Backend", message: failure };
@@ -436,7 +437,6 @@ export function firstSandboxReady(provider: ProviderId = "podman"): boolean {
 /**
  * The setup run in one line, for the activity toggle, in the tour's vocabulary. `null` while there
  * is nothing to report. `requireModel` is false in a replay, where the model is not part of setup.
- * TODO(i18n): every string below.
  */
 export function setupHeadline(provider: ProviderId = "podman", requireModel = true): ActivityHeadline | null {
     const status = machineReadiness(provider);
@@ -444,50 +444,52 @@ export function setupHeadline(provider: ProviderId = "podman", requireModel = tr
 
     // A replay never starts a model job, so it is finished once machine and image are.
     if (requireModel ? firstSandboxReady(provider) : setupComplete(provider)) {
-        return { state: "done", title: "Everything is ready", detail: "Your first sandbox is next." };
+        return { state: "done", title: m.setup_headline_done_title(), detail: m.setup_headline_done_detail() };
     }
     if (machine.rebootMessage || podmanRebootRequired()) {
         return {
             state: "attention",
-            title: "Your computer needs a restart",
-            detail: "Restart it to finish getting things ready. You can keep reading first.",
+            title: m.setup_headline_restart_title(),
+            detail: m.setup_headline_restart_detail(),
         };
     }
     const anyError = Boolean(
         machine.error || status.error || image.error || (model.error && !model.skipped) || sandbox.error || (machineDone && image.probeError),
     );
     const doneCount = Number(machineDone) + Number(!image.probing && image.ready) + Number(model.ready || model.skipped) + Number(sandbox.ready);
-    const progress = `${doneCount} of 4 ready`;
+    const progress = m.setup_headline_progress({ done: doneCount });
     // Checked before the running branches: a failure must not stay hidden behind a job that is still busy.
     if (anyError) {
         return {
             state: "attention",
-            title: "Something needs a hand",
-            detail: `${progress} · Something did not go through. You can try again on the setup page.`,
+            title: m.setup_headline_attention_title(),
+            detail: m.setup_headline_error_detail({ progress }),
         };
     }
     if (machine.busy) {
-        return { state: "running", title: "Getting things ready", detail: `${progress} · Preparing a pretend computer for your sandboxes` };
+        return { state: "running", title: m.setup_getting_ready(), detail: m.setup_headline_machine({ progress }) };
     }
     if (model.downloading) {
-        const pct = model.downloadPct === null ? "" : ` · ${model.downloadPct}%`;
-        return { state: "running", title: "Getting things ready", detail: `${progress} · Downloading the Model${pct}` };
+        const detail = model.downloadPct === null
+            ? m.setup_headline_downloading({ progress })
+            : m.setup_headline_downloading_pct({ progress, percent: model.downloadPct });
+        return { state: "running", title: m.setup_getting_ready(), detail };
     }
     if (model.starting) {
-        return { state: "running", title: "Getting things ready", detail: `${progress} · Waking the Model up` };
+        return { state: "running", title: m.setup_getting_ready(), detail: m.setup_headline_waking({ progress }) };
     }
     if (image.busy) {
-        return { state: "running", title: "Getting things ready", detail: `${progress} · Packing what sandboxes need` };
+        return { state: "running", title: m.setup_getting_ready(), detail: m.setup_headline_packing({ progress }) };
     }
     if (sandbox.busy) {
-        return { state: "running", title: "Getting things ready", detail: `${progress} · Preparing your first sandbox` };
+        return { state: "running", title: m.setup_getting_ready(), detail: m.setup_headline_sandbox({ progress }) };
     }
     if (backgroundActive || modelJobActive || (setupComplete(provider) && sandboxWanted && !sandbox.ready)) {
-        return { state: "running", title: "Getting things ready", detail: "Checking your computer…" };
+        return { state: "running", title: m.setup_getting_ready(), detail: m.welcome_headsup_checking() };
     }
     // Something is unfinished and nothing is running: a step waits for a click on the progress page.
     if (requireModel && sandboxWanted) {
-        return { state: "attention", title: "Something needs a hand", detail: "A step is waiting for you on the setup page." };
+        return { state: "attention", title: m.setup_headline_attention_title(), detail: m.setup_headline_waiting_detail() };
     }
     return null;
 }

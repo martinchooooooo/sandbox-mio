@@ -78,8 +78,7 @@
         const network = egressSupported ? { egress, starterHosts: allAgentApiHosts() } : undefined;
         const started = createSandbox({ name: trimmed, existingPath, provider, network });
         if (!started) {
-            // TODO(i18n)
-            error = `A sandbox named "${trimmed}" already exists or is being created.`;
+            error = m.create_name_exists({ name: trimmed });
             return;
         }
         // The create runs in the background as a placeholder, so the form is free for another one.
@@ -115,8 +114,7 @@
                             <Button variant="outline" onclick={chooseFolder}>
                                 {m.projects_choose_folder()}
                             </Button>
-                            <!-- TODO(i18n) -->
-                            <Button variant="ghost" size="sm" aria-label="Back" onclick={backToName}>x</Button>
+                            <Button variant="ghost" size="sm" aria-label={m.common_back()} onclick={backToName}>x</Button>
                         </div>
                     {:else}
                         <p class="text-muted-foreground truncate text-xs" title={existingPath}>{existingPath}</p>
@@ -125,8 +123,7 @@
                             <Button
                                 onclick={createProject}
                             >{m.projects_create()}</Button>
-                            <!-- TODO(i18n) -->
-                            <Button variant="ghost" size="sm" aria-label="Back" onclick={backToName}>x</Button>
+                            <Button variant="ghost" size="sm" aria-label={m.common_back()} onclick={backToName}>x</Button>
                         </div>
                     {/if}
                 {/if}

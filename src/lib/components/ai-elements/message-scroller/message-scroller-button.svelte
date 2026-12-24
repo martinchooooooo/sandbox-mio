@@ -5,6 +5,7 @@
 	import { Button } from "$lib/components/ui/button/index.js";
 	import type { ButtonSize, ButtonVariant } from "$lib/components/ui/button/index.js";
 	import { cn } from "$lib/utils.js";
+	import { m } from "$lib/paraglide/messages.js";
 
 	let {
 		ref = $bindable(null),
@@ -44,7 +45,7 @@
 				{:else}
 					<HugeiconsIcon icon={ArrowDown02Icon} strokeWidth={2}  />
 					<span class="sr-only">
-						{direction === "end" ? "Scroll to end" : "Scroll to start"}
+						{direction === "end" ? m.common_scroll_to_end() : m.common_scroll_to_start()}
 					</span>
 				{/if}
 			</Button>

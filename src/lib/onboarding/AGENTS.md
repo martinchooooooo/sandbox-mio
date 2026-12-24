@@ -30,9 +30,11 @@ Scenes are written against the engine in `src/lib/story-stage/`; its `AGENTS.md`
 
 ## Translations
 
-Onboarding strings have their own Paraglide files, `messages/onboarding/{locale}.json`, merged with `messages/{locale}.json` by the path patterns in `project.inlang/settings.json`. Keys start with `onboarding_` and are called through the same `m` object as every other key.
+Onboarding strings live in `messages/onboarding/{locale}.json`; the root `AGENTS.md` (Translations) describes the catalogs. Keys start with `onboarding_` and are called through the same `m` object as every other key.
 
-Only `onboarding_story_title` exists so far. Every other string here is a hard-coded English literal under a `TODO(i18n)` marker while the copy is being refined; the translation pass is Phase F of `docs/features/onboarding-story/02_dev.md`. Until that pass runs, write new chapter text as English literals too.
+- A paragraph with a key term is one message with `{#term}…{/term}` markup, rendered with `<Prose parts={m.key.parts()} />`. A message without markup has no `parts`; write `<p>{m.key()}</p>`.
+- Text drawn into a chat bubble is one message whose `\n` marks the line breaks, so each translation picks its own. Keep captions and labels about as short as the English: the board does not wrap text.
+- Product names in `copy.ts` are not translated.
 
 ## Common Gotchas
 

@@ -3,6 +3,7 @@
 	import { Loading03Icon } from '@hugeicons/core-free-icons';
 	import { cn } from "$lib/utils.js";
 	import type { SVGAttributes } from "svelte/elements";
+	import { m } from "$lib/paraglide/messages.js";
 
 	let {
 		class: className,
@@ -13,7 +14,7 @@
 		color,
 		stroke,
 		className: legacyClassName,
-		"aria-label": ariaLabel = "Loading",
+		"aria-label": ariaLabel = m.common_loading(),
 		...restProps
 	}: SVGAttributes<SVGSVGElement> = $props();
 </script>

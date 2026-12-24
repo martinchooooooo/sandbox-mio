@@ -2,6 +2,7 @@
     import InfoIcon from "@lucide/svelte/icons/info";
     import * as HoverCard from "$lib/components/ui/hover-card/index.js";
     import { Text } from "$lib/components/ui/text/index.js";
+    import { m } from "$lib/paraglide/messages.js";
 
     let {
         title,
@@ -41,7 +42,7 @@
                 bind:this={trigger}
                 type="button"
                 class="inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                aria-label="{title}: what does this mean?"
+                aria-label={m.common_explainer_label({ title })}
                 aria-describedby="{id}-desc"
                 {...triggerProps}
                 onclick={() => {

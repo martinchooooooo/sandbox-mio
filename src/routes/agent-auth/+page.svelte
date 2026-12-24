@@ -76,8 +76,7 @@
 <div class="flex flex-col h-full p-3 gap-2">
     <div class="text-xs text-muted-foreground shrink-0">
         {#if agent}
-            <!-- TODO(i18n) -->
-            {agent.label} — authenticate {sandbox ? `in ${sandbox}` : ""}
+            {sandbox ? m.agent_auth_title_in({ agent: agent.label, sandbox }) : m.agent_auth_title({ agent: agent.label })}
         {:else}
             {m.agent_auth_authenticating()}
         {/if}

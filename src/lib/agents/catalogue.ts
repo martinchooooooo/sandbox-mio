@@ -1,11 +1,12 @@
 import type { AgentDescriptor, OnboardingSeed } from "./types";
+import { m } from "$lib/paraglide/messages.js";
 import { PI_CONFIG_REL_PATH, PI_PINNED_VERSION } from "./pi";
 
 export const AGENTS: AgentDescriptor[] = [
   {
     id: "claude-code",
     label: "Claude Code",
-    description: "Anthropic's AI coding agent",
+    get description() { return m.agents_description_claude_code(); },
     misePackages: [
       "node@lts",
       "npm:@anthropic-ai/claude-code@2.1.195",
@@ -36,7 +37,7 @@ export const AGENTS: AgentDescriptor[] = [
   {
     id: "opencode",
     label: "OpenCode",
-    description: "Open-source terminal coding agent, pre-wired to your Model",
+    get description() { return m.agents_description_opencode(); },
     misePackages: ["opencode"],
     postInstallSteps: [],
     provision: { kind: "opencode-provider", providerId: "local-llm", relativeConfigPath: "opencode.json" },
@@ -45,7 +46,7 @@ export const AGENTS: AgentDescriptor[] = [
   {
     id: "pi",
     label: "Pi",
-    description: "Minimal terminal coding agent, pre-wired to your Model",
+    get description() { return m.agents_description_pi(); },
     misePackages: [`pi@${PI_PINNED_VERSION}`],
     postInstallSteps: [],
     provision: { kind: "pi-provider", providerId: "local-llm", relativeConfigPath: PI_CONFIG_REL_PATH },

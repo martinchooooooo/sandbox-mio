@@ -39,11 +39,11 @@
 
     function formatInstallEvent(e: AgentInstallEvent): string {
         switch (e.kind) {
-            case "PackageStart": return `Installing ${e.package}…`; // TODO(i18n)
+            case "PackageStart": return m.agents_install_package({ package: e.package });
             case "PackageDone": return `✓ ${e.package}`;
-            case "PostInstallStart": return `Running ${e.step}…`; // TODO(i18n)
+            case "PostInstallStart": return m.agents_install_step({ step: e.step });
             case "PostInstallDone": return `✓ ${e.step}`;
-            case "Done": return "Done."; // TODO(i18n)
+            case "Done": return m.agents_install_done();
         }
     }
 
@@ -86,7 +86,7 @@
             const sessionId = await startAgentAuth(sandboxName, auth.command);
             new WebviewWindow(label, {
                 url: `/agent-auth?sandbox=${encodeURIComponent(sandboxName)}&agent=${encodeURIComponent(descriptor.id)}&session=${encodeURIComponent(sessionId)}`,
-                title: `${descriptor.label} — authenticate`, // TODO(i18n)
+                title: m.agent_auth_title({ agent: descriptor.label }),
                 width: 540,
                 height: 460,
             });
@@ -149,8 +149,7 @@
             <span class="font-medium">{agent.label}</span>
             {#if agent.auth}
                 {#if status?.authenticated}
-                    <!-- TODO(i18n) -->
-                    <span class="text-muted-foreground">{status.accountEmail ?? "authenticated"}</span>
+                    <span class="text-muted-foreground">{status.accountEmail ?? m.agents_authenticated()}</span>
                     <Button size="sm" variant="ghost"
                         onclick={() => openAgentAuth(agent)}
                         disabled={action.busy !== null}>

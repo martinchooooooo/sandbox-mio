@@ -86,11 +86,11 @@ This document is an interim task list, compiled on 2026-11-23 at commit `2e0e665
 - **Source:** "`e2e/wdio.conf.ts` claims a light run writes no SSH alias" in `docs/features/host-tool-ssh-access/04_improvements.md`; first section of `docs/features/techdebt-sweep/04_improvements.md`.
 - **Options:** gate the SSH writes with `mock_backend_enabled()` (the light tier then diverges from the real create path), or relocate the SSH config root per run as `MIO_APP_DATA_DIR` relocates app data (the `MIO_SSH_DIR` relocation seam now exists in `ssh_dir()`, `src-tauri/src/ssh/mod.rs`, and the harness sets it today only for `light/ssh-alias-shadow-ui.spec.ts`). Correct the `onComplete` comment either way.
 
-### T9. Translation backlog and the unmeasured time-to-wow — Decision needed
+### T9. Untranslated backend text and the unmeasured time-to-wow — Decision needed
 
 - [ ] Resolved
-- **Problem:** 131 `TODO(i18n)` markers under `src/` leave German and Russian users reading English. Five features wait on the user's copy approval before their Paraglide pass: `fastest-time-to-wow`, `github-cli-auth`, `local-models-ux`, `onboarding-story`, `sandbox-resource-monitor` (see each `docs/features/<name>/feature.md`). Phase A of `docs/features/fastest-time-to-wow/02_dev.md`, the spike measuring the baseline time-to-wow, never ran, so the metric that feature optimises is unmeasured.
-- **Next step:** ask the user to approve each feature's English copy, then run each Paraglide pass through `feature-implement`; run the Phase A spike separately.
+- **Problem:** the frontend is fully translated (`docs/features/i18n-coverage/`), but backend error messages and network policy change descriptions still reach the user as English text written in Rust. Separately, Phase A of `docs/features/fastest-time-to-wow/02_dev.md`, the spike measuring the baseline time-to-wow, never ran, so the metric that feature optimises is unmeasured.
+- **Next step:** decide whether backend errors get stable codes with parameters that the frontend translates; run the Phase A spike separately.
 
 ### T10. Small UX improvements
 

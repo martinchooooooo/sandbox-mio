@@ -9,6 +9,7 @@
     import { Label } from "$lib/components/ui/label/index.js";
     import type { ChatStore } from "./chat.svelte";
     import { m } from "$lib/paraglide/messages.js";
+    import { formatLocale } from "$lib/locale";
     import { LOCAL_LLM_PROVIDER_ID } from "$lib/agents/local-llm";
 
     let { store }: { store: ChatStore } = $props();
@@ -81,7 +82,7 @@
             checked={store.learning}
             onCheckedChange={(on) => store.setLearning(on)}
         />
-        <Label for="chat-learning-mode" class="text-xs whitespace-nowrap">Show the Brain and Arms</Label> <!-- TODO(i18n) -->
+        <Label for="chat-learning-mode" class="text-xs whitespace-nowrap">{m.agent_chat_show_anatomy()}</Label>
     </div>
 
     {#if context}
@@ -93,7 +94,7 @@
             <HoverCard.Content class="w-64 text-xs">
                 <p class="font-medium">{m.agent_chat_context_title()}</p>
                 <p class="text-muted-foreground">
-                    {m.agent_chat_context_usage({ used: context.used.toLocaleString(), window: context.window.toLocaleString() })}
+                    {m.agent_chat_context_usage({ used: context.used.toLocaleString(formatLocale()), window: context.window.toLocaleString(formatLocale()) })}
                 </p>
             </HoverCard.Content>
         </HoverCard.Root>
@@ -122,7 +123,7 @@
                         <div class="flex min-w-0 flex-col">
                             <span class="truncate">{sessionLabel(session)}</span>
                             <span class="text-xs text-muted-foreground">
-                                {m.agent_chat_session_meta({ date: new Date(session.modifiedMs).toLocaleString(), count: session.messageCount })}
+                                {m.agent_chat_session_meta({ date: new Date(session.modifiedMs).toLocaleString(formatLocale()), count: session.messageCount })}
                             </span>
                         </div>
                     </DropdownMenu.Item>

@@ -141,12 +141,12 @@
             </div>
             {#if proposalPending}
                 <span class="text-xs text-amber-700 dark:text-amber-300" data-deploy-proposal-notice>
-                    Unreviewed network policy changes will not be deployed. <!-- TODO(i18n) -->
+                    {m.remote_proposal_not_deployed()}
                 </span>
             {/if}
             {#if chosenHost && secretCount}
                 <span class="text-muted-foreground text-xs" data-deploy-secret-notice>
-                    {secretCount} secret{secretCount === 1 ? "" : "s"} will be copied to {chosenHost}'s memory. <!-- TODO(i18n) -->
+                    {m.remote_secrets_copied({ count: secretCount, host: chosenHost })}
                 </span>
             {/if}
         {:else}

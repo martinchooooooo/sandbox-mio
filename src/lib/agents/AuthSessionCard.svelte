@@ -69,10 +69,10 @@
 
     {#if authDeviceCode() && authPhase() !== "exited"}
         <div class="flex items-center gap-2" data-device-code>
-            <span class="text-xs text-muted-foreground">Enter this code on GitHub:</span><!-- TODO(i18n) -->
+            <span class="text-xs text-muted-foreground">{m.auth_enter_code_github()}</span>
             <code class="flex-1 text-lg font-bold font-mono tracking-widest select-all">{authDeviceCode()}</code>
             <Button size="sm" variant="outline" onclick={copyDeviceCode}>
-                {codeCopied ? "Copied" : "Copy"}<!-- TODO(i18n) -->
+                {codeCopied ? m.common_copied() : m.common_copy()}
             </Button>
         </div>
     {/if}

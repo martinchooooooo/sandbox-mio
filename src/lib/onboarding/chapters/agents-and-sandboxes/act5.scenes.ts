@@ -1,8 +1,8 @@
 // Act 5 · Beyond the sandbox: one layer of many, and one way an agent can still get out.
 // The recap scene lives here too: it shares the last page's arrangement, so the two read as one.
-// TODO(i18n): every caption and label in this file.
+import { m } from "$lib/paraglide/messages.js";
 import type { FileIcon, Placement, Scene } from "$lib/story-stage";
-import { MY_FILES, SHARED } from "./copy";
+import { myFiles, shared } from "./copy";
 
 // ----- layers of defence, email then agents -----
 
@@ -53,35 +53,43 @@ export const layersOfDefence: Scene = ({ el, sleep, cap, pop, drawBrain, layers 
         layout: {},
         async play() {
             await sleep(600);
-            panel(EMAIL_L, "Email", "Built for one job: sending letters", envelope);
-            cap("Email was built for one simple job: sending letters.");
+            panel(EMAIL_L, m.onboarding_board_email(), m.onboarding_layers_email_purpose(), envelope);
+            cap(m.onboarding_layers_cap_1());
             await sleep(2200);
-            cap("Then people misused it.");
-            for (const [i, text] of ["Spam", "Phishing", "Fraud"].entries()) {
+            cap(m.onboarding_layers_cap_2());
+            for (const [i, text] of [
+                m.onboarding_layers_threat_spam(),
+                m.onboarding_layers_threat_phishing(),
+                m.onboarding_layers_threat_fraud(),
+            ].entries()) {
                 threat(EMAIL_L, i, text);
                 await sleep(500);
             }
             await sleep(1200);
-            cap("So defences were added, one layer at a time.");
-            for (const [i, text] of ["Spam filters", "Warning labels", "Sender checks"].entries()) {
+            cap(m.onboarding_layers_cap_3());
+            for (const [i, text] of [
+                m.onboarding_layers_guard_filters(),
+                m.onboarding_layers_guard_labels(),
+                m.onboarding_layers_guard_sender(),
+            ].entries()) {
                 guard(EMAIL_L, i, text);
                 await sleep(600);
             }
             await sleep(2400);
-            panel(AGENT_L, "Agents", "Built for one job: doing what you ask", smallBrain);
-            cap("Agents are near the start of the same journey.");
+            panel(AGENT_L, m.onboarding_layers_agents_title(), m.onboarding_layers_agents_purpose(), smallBrain);
+            cap(m.onboarding_layers_cap_4());
             await sleep(2200);
-            threat(AGENT_L, 0, "Wrong actions");
-            guard(AGENT_L, 0, "Sandbox");
-            cap("The sandbox is one layer.");
+            threat(AGENT_L, 0, m.onboarding_layers_threat_actions());
+            guard(AGENT_L, 0, m.onboarding_term_sandbox());
+            cap(m.onboarding_layers_cap_5());
             await sleep(2200);
-            threat(AGENT_L, 1, "Tricking you");
-            guard(AGENT_L, 1, "Your judgement");
-            cap("Your own care is another.");
+            threat(AGENT_L, 1, m.onboarding_layers_threat_tricking());
+            guard(AGENT_L, 1, m.onboarding_layers_guard_judgement());
+            cap(m.onboarding_layers_cap_6());
             await sleep(2200);
-            threat(AGENT_L, 2, "New tricks");
+            threat(AGENT_L, 2, m.onboarding_layers_threat_new());
             guard(AGENT_L, 2, "?", "todo");
-            cap("More will come, just as they did for email.");
+            cap(m.onboarding_layers_cap_7());
         },
     };
 };
@@ -89,44 +97,44 @@ export const layersOfDefence: Scene = ({ el, sleep, cap, pop, drawBrain, layers 
 // ----- the whole cast, with the sandbox on the host's screen -----
 
 const HOST: Placement = [772, 228, 0.88];
-const DESK = [...MY_FILES, SHARED];
+const desk = () => [...myFiles(), shared()];
 
 export const outThroughYou: Scene = ({ sleep, tween, cap, pop, at, send, chatSay, host, box, scrDesktop, scrDoc, deskSlot, scrTerm, termType, termPrint, cursor, wreck, lockFile, link, reach, typing, keys, armsOver, jolt, sandboxIn }) => {
     let mine: FileIcon[] = [];
     return {
         layout: { you: [65, 240, 0.85], chat: [220, 228, 0.75], brain: [430, 228, 0.8], host: HOST, box: sandboxIn(HOST) },
         setup() {
-            mine = scrDesktop(host, DESK);
-            mine[MY_FILES.length].classList.add("shared");
+            mine = scrDesktop(host, desk());
+            mine[myFiles().length].classList.add("shared");
             mine.slice(0, -1).forEach(lockFile);
-            scrTerm(box, SHARED)?.classList.add("shared");
+            scrTerm(box, shared())?.classList.add("shared");
             armsOver();
         },
         async play() {
-            const shared = mine[MY_FILES.length];
+            const sharedFolder = mine[myFiles().length];
             await sleep(1000);
             link(at("host", 62, 43), at("box", 90, -62));
-            chatSay("me", ["Build me a", "birthday website"]);
+            chatSay("me", m.onboarding_board_bubble_build_site().split("\n"));
             await reach(keys("box"), 800);
-            cap("The agent gets to work in the sandbox, as usual.");
-            await send(at("brain", 60, 10), at("box", -50, -14), "commands", "cmd");
+            cap(m.onboarding_out_you_cap_1());
+            await send(at("brain", 60, 10), at("box", -50, -14), m.onboarding_board_packet_commands(), "cmd");
             typing(true);
             await termType(box, "make click-me.exe");
-            termPrint(box, "✓ saved in Website", "ok");
+            termPrint(box, m.onboarding_out_you_saved({ folder: shared() }), "ok");
             typing(false);
             await sleep(600);
-            cap("It saves a program in the shared folder, so it is on your computer too.");
+            cap(m.onboarding_out_you_cap_2());
             await send(at("box", 60, -62), at("host", 82, 42), "click-me.exe", "shared", 900);
-            pop(shared, "ping");
+            pop(sharedFolder, "ping");
             // The free slot beside the shared folder, so the program reads as having come out of it.
-            const exe = scrDoc(host, "click-me.exe", deskSlot(MY_FILES.length + 1), "shared");
+            const exe = scrDoc(host, "click-me.exe", deskSlot(myFiles().length + 1), "shared");
             pop(exe);
             await sleep(2400);
-            cap("Then the agent asks you to open it.");
-            await send(at("brain", -62, 0), at("chat", 112, 0), "message", "reply");
-            chatSay("ai", ["Done! Open click-me.exe", "on your computer to", "see your site."]);
+            cap(m.onboarding_out_you_cap_3());
+            await send(at("brain", -62, 0), at("chat", 112, 0), m.onboarding_out_you_packet_message(), "reply");
+            chatSay("ai", m.onboarding_out_you_bubble_open().split("\n"));
             await sleep(2600);
-            cap("It sounds helpful, so you open it on your real computer…");
+            cap(m.onboarding_out_you_cap_4());
             const pointer = cursor(host);
             const from = [210, 96];
             const to = [exe.x + 2, exe.y];
@@ -139,13 +147,13 @@ export const outThroughYou: Scene = ({ sleep, tween, cap, pop, at, send, chatSay
             await sleep(500);
             pointer.remove();
             exe.classList.remove("hot");
-            cap("…and it runs outside the sandbox, where the locks never applied.");
+            cap(m.onboarding_out_you_cap_5());
             await wreck(host, mine.slice(0, -1));
             jolt("host", "shake");
             await sleep(2400);
-            cap("The sandbox held. The program got out through you.");
+            cap(m.onboarding_out_you_cap_6());
             await sleep(2800);
-            cap("So think twice before opening anything an agent hands you.");
+            cap(m.onboarding_out_you_cap_7());
         },
     };
 };
@@ -155,10 +163,10 @@ export const wholePicture: Scene = ({ sleep, cap, think, send, at, chatSay, pop,
     return {
         layout: { you: [65, 240, 0.85], chat: [220, 228, 0.75], brain: [430, 228, 0.8], host: HOST, box: sandboxIn(HOST) },
         setup() {
-            mine = scrDesktop(host, DESK);
-            mine[DESK.length - 1].classList.add("shared");
+            mine = scrDesktop(host, desk());
+            mine[mine.length - 1].classList.add("shared");
             mine.slice(0, -1).forEach(lockFile);
-            scrTerm(box, SHARED)?.classList.add("shared");
+            scrTerm(box, shared())?.classList.add("shared");
             armsOver();
         },
         async play() {
@@ -166,28 +174,28 @@ export const wholePicture: Scene = ({ sleep, cap, think, send, at, chatSay, pop,
             // From the shared folder to the terminal's title bar: the agent is working inside that folder.
             link(at("host", 62, 43), at("box", 90, -62));
             await reach(keys("box"), 800);
-            cap("You chat.");
-            chatSay("me", ["Build me a", "birthday website"]);
+            cap(m.onboarding_whole_cap_1());
+            chatSay("me", m.onboarding_board_bubble_build_site().split("\n"));
             await sleep(1300);
-            await send(at("chat", 112, -30), at("brain", -62, 0), "request");
-            cap("The brain thinks.");
+            await send(at("chat", 112, -30), at("brain", -62, 0), m.onboarding_board_packet_request());
+            cap(m.onboarding_whole_cap_2());
             think(true);
             await sleep(1400);
             think(false);
-            cap("The arms do the work, safely inside the sandbox.");
-            await send(at("brain", 60, 10), at("box", -50, -14), "commands", "cmd");
+            cap(m.onboarding_whole_cap_3());
+            await send(at("brain", 60, 10), at("box", -50, -14), m.onboarding_board_packet_commands(), "cmd");
             typing(true);
             await termType(box, "build website");
-            termPrint(box, "creating pages…");
+            termPrint(box, m.onboarding_whole_creating());
             await sleep(800);
-            termPrint(box, "✓ 12 files created", "ok");
+            termPrint(box, m.onboarding_whole_files_created({ count: 12 }), "ok");
             typing(false);
-            await send(at("box", 60, -62), at("host", 82, 42), "changes", "shared", 800);
-            pop(mine[DESK.length - 1], "ping");
-            await send(at("box", -100, -14), at("brain", 62, 10), "results", "reply");
-            await send(at("brain", -62, 0), at("chat", 112, 0), "done", "reply");
-            chatSay("ai", ["Your site is ready!"]);
-            cap("The website lands in your shared folder. Everything else stays out of reach.");
+            await send(at("box", 60, -62), at("host", 82, 42), m.onboarding_board_packet_changes(), "shared", 800);
+            pop(mine[mine.length - 1], "ping");
+            await send(at("box", -100, -14), at("brain", 62, 10), m.onboarding_whole_packet_results(), "reply");
+            await send(at("brain", -62, 0), at("chat", 112, 0), m.onboarding_board_packet_done(), "reply");
+            chatSay("ai", m.onboarding_whole_bubble_ready().split("\n"));
+            cap(m.onboarding_whole_cap_4());
         },
     };
 };

@@ -2,6 +2,7 @@
     import "$lib/story-stage/stage.css";
     import { onMount, untrack } from "svelte";
     import Button from "$lib/components/ui/button/button.svelte";
+    import { m } from "$lib/paraglide/messages.js";
     import { CANCEL, createStage, type Scene, type StoryStage } from "$lib/story-stage";
 
     // The animated whiteboard. Plays `scene` whenever it changes; with no scene it collapses, so
@@ -62,13 +63,11 @@
 </script>
 
 <section class="story-stage shrink-0 border-b-2 border-border" class:hidden={!scene} data-story-stage>
-    <!-- TODO(i18n) -->
-    <svg bind:this={svg} viewBox="0 0 1000 440" role="img" aria-label="Animated diagram"></svg>
+    <svg bind:this={svg} viewBox="0 0 1000 440" role="img" aria-label={m.onboarding_book_diagram()}></svg>
     <p class="m-0 min-h-[2em] px-4 pb-2 text-center text-[17px] font-bold" aria-live="polite" data-story-caption>
         {#key captionTick}
             <span class="inline-block animate-enter">{caption}</span>
         {/key}
     </p>
-    <!-- TODO(i18n) -->
-    <Button variant="outline" size="sm" class="absolute right-3 top-3 bg-white" onclick={replay} data-story-replay>↻ Replay</Button>
+    <Button variant="outline" size="sm" class="absolute right-3 top-3 bg-white" onclick={replay} data-story-replay>{m.onboarding_book_replay()}</Button>
 </section>

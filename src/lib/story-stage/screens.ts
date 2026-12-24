@@ -1,6 +1,6 @@
 // What appears on a computer's screen: a settings menu, a terminal, folders, a message.
 // Each helper replaces the whole screen of the computer `c` it is given (see computers.ts).
-// TODO(i18n): the settings menu names and window titles drawn in this file.
+import { m } from "$lib/paraglide/messages.js";
 import type { Board } from "./board";
 import type { Computer } from "./computers";
 import type { Core } from "./core";
@@ -36,8 +36,12 @@ export function createScreens(core: Core, board: Board) {
 
     /** The three settings buttons, in click order. */
     function scrSettings(c: Computer): ScreenButton[] {
-        scr(c, "Your laptop");
-        return ["Settings", "Accounts", "Change password"].map((name, i) => {
+        scr(c, m.onboarding_stage_your_laptop());
+        return [
+            m.settings_title(),
+            m.onboarding_stage_accounts(),
+            m.onboarding_stage_change_password(),
+        ].map((name, i) => {
             const b = el("g", { class: "sbtn" }, c.screen);
             el("rect", { x: -74, y: -46 + i * 30, width: 148, height: 24, rx: 6 }, b);
             el("text", { x: -64, y: -30 + i * 30 }, b, name);
@@ -135,7 +139,7 @@ export function createScreens(core: Core, board: Board) {
         el("rect", { class: "scr", x: -c.w, y: c.top, width: 2 * c.w, height: c.bottom - c.top, rx: 4 }, c.screen);
         el("rect", { class: "ink thin", x: 40, y: -104, width: 165, height: 190, rx: 6 }, c.screen);
         el("rect", { class: "scrbar", x: 40, y: -104, width: 165, height: 16, rx: 6 }, c.screen);
-        el("text", { class: "tiny", x: 48, y: -93 }, c.screen, "My files");
+        el("text", { class: "tiny", x: 48, y: -93 }, c.screen, m.onboarding_stage_my_files());
         return names.map((name, i) => folder(c.screen, name, ...deskSlot(i)));
     }
 

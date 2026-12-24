@@ -6,6 +6,7 @@
 	import * as Dialog from "./index.js";
 	import { cn, type WithoutChildrenOrChild } from "$lib/utils.js";
 	import { Button } from "$lib/components/ui/button/index.js";
+	import { m } from "$lib/paraglide/messages.js";
 	let {
 		ref = $bindable(null),
 		class: className,
@@ -37,7 +38,7 @@
 				{#snippet child({ props }: { props: Record<string, unknown> })}
 					<Button variant="ghost" class="absolute top-2 right-2" size="icon" {...props}>
 						<HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-						<span class="sr-only">Close</span>
+						<span class="sr-only">{m.common_close()}</span>
 					</Button>
 				{/snippet}
 			</DialogPrimitive.Close>

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "nav_intro": "Guía",
+  "nav_projects": "Inicio",
+  "workspace_collapse": "Contraer panel",
+  "workspace_expand": "Expandir panel",
+  "workspace_tab_manage": "Panel de control",
+  "workspace_tab_terminal": "Terminal",
+  "workspace_tab_agents": "Agente pro",
+  "workspace_open_folder": "Abrir carpeta",
+  "workspace_more_actions": "Más acciones",
+  "workspace_restart": "Reiniciar",
+  "workspace_start": "Iniciar",
+  "workspace_stop": "Detener",
+  "workspace_launcher_open": "Abrir",
+  "workspace_launcher_switch": "Cambiar a",
+  "workspace_close_sandbox_label": "Cerrar {sandbox}",
+  "workspace_close_tab_label": "Cerrar {title}",
+  "nav_credentials": "Cuentas y accesos",
+  "nav_models": "Modelos",
+  "nav_settings": "Ajustes",
+  "dashboard_sections_label": "Secciones",
+  "dashboard_section_overview": "Resumen",
+  "dashboard_section_tools": "Herramientas",
+  "dashboard_section_ports": "Puertos",
+  "dashboard_section_network": "Acceso a Internet",
+  "dashboard_section_remote": "Ejecutar en otro equipo",
+  "dashboard_loading": "Cargando…",
+  "dashboard_secrets_title": "Secretos",
+  "dashboard_summary_network": "Acceso a Internet: {status}",
+  "dashboard_summary_network_unknown": "desconocido",
+  "dashboard_summary_network_off": "sin registrar",
+  "dashboard_summary_network_stopped": "detenido",
+  "dashboard_summary_network_recorded": "registrado",
+  "dashboard_summary_ports": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} puerto abierto",
+        "countPlural=other": "{count} puertos abiertos"
+      }
+    }
+  ],
+  "dashboard_summary_local": "Local",
+  "sidebar_label": "Navegación principal",
+  "sidebar_sandboxes": "Sandboxes",
+  "sidebar_new_sandbox": "Nuevo sandbox",
+  "sidebar_no_sandboxes": "Todavía no hay sandboxes",
+  "sidebar_activity": "Actividad",
+  "sandbox_header_apps_label": "Aplicaciones en este sandbox",
+  "workspace_tab_chat": "Agente sencillo",
+  "workspace_delete_sandbox": "Eliminar sandbox…",
+  "workspace_delete_title": "¿Eliminar {sandbox}?",
+  "workspace_delete_body": "Esto elimina el contenedor del sandbox y las herramientas instaladas en él. Los archivos de su carpeta de trabajo se quedan en tu equipo.",
+  "workspace_delete_confirm": "Eliminar",
+  "workspace_launcher_close": "Cerrar",
+  "app_terminal_desc": "Una ventana de texto donde escribes comandos. Ideal si te sientes cómodo con herramientas técnicas.",
+  "app_agents_desc": "Agentes de IA completos para trabajos grandes. Escriben y editan por ti los archivos de tu proyecto.",
+  "app_agents_unavailable": "Añade un agente abajo para activar esto.",
+  "app_chat_desc": "Un chat amable con un agente de IA. Pídele en lenguaje sencillo que construya o cambie cosas y mira cómo trabaja.",
+  "app_chat_unavailable": "Añade abajo el agente Pi para activar esto.",
+  "remote_proposal_not_deployed": "Los cambios de política de red que no se han revisado no se desplegarán.",
+  "remote_secrets_copied": [
+    {
+      "declarations": [
+        "input count",
+        "input host",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} secreto se copiará a la memoria de {host}.",
+        "countPlural=other": "{count} secretos se copiarán a la memoria de {host}."
+      }
+    }
+  ],
+  "health_busy": "Ocupado",
+  "health_low_memory": "Poca memoria",
+  "health_headline_ok": "Funcionando bien",
+  "health_headline_busy": "Trabajando duro",
+  "health_headline_strained": "Poca memoria disponible: reiniciar puede ayudar",
+  "health_memory_of": "{used} de {total}",
+  "health_memory_label": "Memoria",
+  "health_cpu_label": "CPU",
+  "dashboard_summary_memory": "Memoria {used} / {limit}",
+  "dashboard_summary_memory_cpu": "Memoria {used} / {limit} · CPU {cpu}",
+  "terminal_connecting": "Conectando con la terminal…",
+  "terminal_ended": "La sesión de terminal terminó.",
+  "terminal_connect_failed": "No se pudo conectar con la terminal.",
+  "workspace_destroy_unsynced": "El sandbox \"{sandbox}\" tiene cambios sin sincronizar en {host}. Si lo destruyes, se perderán.\n\n¿Destruir de todos modos y descartarlos?",
+  "workspace_destroy_anyway": "{message}\n\n¿Destruir de todos modos y descartarlos?"
+}

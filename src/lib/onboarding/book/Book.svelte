@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
     import Button from "$lib/components/ui/button/button.svelte";
+    import { m } from "$lib/paraglide/messages.js";
     import Stage from "./Stage.svelte";
     import { BookState, setBook } from "./context.svelte";
 
@@ -9,7 +10,7 @@
     let {
         children,
         onfinish,
-        finishLabel = "Finish", // TODO(i18n)
+        finishLabel,
         auto = false,
         speed = 1,
         class: className = "",
@@ -66,8 +67,7 @@
     </section>
 
     <nav class="flex shrink-0 items-center justify-between gap-3 px-8 pb-4 pt-2 @max-[640px]:px-4">
-        <!-- TODO(i18n) -->
-        <Button variant="outline" disabled={book.index === 0} onclick={() => book.go(book.index - 1)} data-story-back>← Back</Button>
+        <Button variant="outline" disabled={book.index === 0} onclick={() => book.go(book.index - 1)} data-story-back>{m.onboarding_book_back()}</Button>
         <div class="flex flex-wrap justify-center gap-2">
             {#each book.pages as entry, i (entry)}
                 <button
@@ -87,8 +87,7 @@
             {/each}
         </div>
         <Button onclick={forward} data-story-next>
-            <!-- TODO(i18n) -->
-            {#if !book.isLast}Next →{:else if onfinish}{finishLabel}{:else}Start over ↺{/if}
+            {#if !book.isLast}{m.onboarding_book_next()}{:else if onfinish}{finishLabel ?? m.welcome_finish()}{:else}{m.onboarding_book_start_over()}{/if}
         </Button>
     </nav>
 </article>

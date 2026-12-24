@@ -1,6 +1,7 @@
 import { openAgentChat } from "$lib/api/panes";
 import { toast } from "svelte-sonner";
 import { parseError } from "$lib/errors";
+import { m } from "$lib/paraglide/messages.js";
 import { completeOnboarding } from "$lib/settings/onboarding.svelte";
 import { refreshSandboxState, sandboxesList } from "$lib/sandbox/state.svelte";
 import { openSandbox } from "$lib/workspace/navigation.svelte";
@@ -46,12 +47,12 @@ export async function startHandoff(): Promise<void> {
         if (workspacePath) await openSandbox(FIRST_SANDBOX, workspacePath, { restore: false });
         await completeOnboarding();
         if (sandbox.installed && !piReady) {
-            toast.info("pi is installed in hello-world but needs a Model before it can chat."); // TODO(i18n)
+            toast.info(m.setup_pi_needs_model({ name: FIRST_SANDBOX }));
         }
         if (workspacePath && piReady) {
             // The sandbox is already open, so a chat that does not open is a toast, not a handoff failure.
             await openAgentChat(FIRST_SANDBOX, workspacePath).catch((e) => {
-                toast.error(`${FIRST_SANDBOX}: ${parseError(e).message}`); // TODO(i18n)
+                toast.error(m.setup_chat_open_failed({ name: FIRST_SANDBOX, error: parseError(e).message }));
             });
         }
     } catch (e) {

@@ -4,12 +4,13 @@
 	import Command from "./command.svelte";
 	import * as Dialog from "$lib/components/ui/dialog/index.js";
 	import type { WithoutChildrenOrChild } from "$lib/utils.js";
+	import { m } from "$lib/paraglide/messages.js";
 	let {
 		open = $bindable(false),
 		ref = $bindable(null),
 		value = $bindable(""),
-		title = "Command Palette",
-		description = "Search for a command to run",
+		title = m.common_command_palette(),
+		description = m.common_command_palette_description(),
 		portalProps,
 		children,
 		...restProps

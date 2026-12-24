@@ -17,6 +17,7 @@
     import { createActionRunner } from "$lib/actions.svelte";
     import { AGENTS } from "$lib/agents/catalogue";
     import { m } from "$lib/paraglide/messages.js";
+    import { formatLocale } from "$lib/locale";
     import type { AgentInstallEvent } from "$lib/agents/types";
     import { GITHUB_SERVICE, GITHUB_AUTH_CONTAINER, GITHUB_LOGIN_COMMAND } from "$lib/github";
     import AuthSessionCard from "$lib/agents/AuthSessionCard.svelte";
@@ -233,9 +234,9 @@
                         {#if githubActive}
                             {m.auth_signing_in()}
                         {:else if githubBundle?.accountLogin}
-                            {`Logged in as ${githubBundle.accountLogin}`}<!-- TODO(i18n) -->
+                            {m.credentials_github_logged_in({ login: githubBundle.accountLogin })}
                         {:else if githubBundle}
-                            {m.credentials_github_saved({ date: new Date(githubBundle.capturedAtMs).toLocaleDateString() })}
+                            {m.credentials_github_saved({ date: new Date(githubBundle.capturedAtMs).toLocaleDateString(formatLocale()) })}
                         {:else}
                             {m.credentials_github_not_saved()}
                         {/if}
@@ -259,13 +260,13 @@
                         disabled={action.busy !== null}
                         data-github-login
                     >
-                        {githubBundle ? "Log in again with GitHub" : "Log in with GitHub"}<!-- TODO(i18n) -->
+                        {githubBundle ? m.credentials_github_login_again() : m.credentials_github_login()}
                     </Button>
                 {/if}
             </div>
             {#if githubBundle && githubBundle.missingScopes.length > 0 && !githubActive}
                 <p class="text-xs text-destructive" data-github-scopes>
-                    {`The token lacks ${githubBundle.missingScopes.join(", ")}; sandboxes may reject it.`}<!-- TODO(i18n) -->
+                    {m.credentials_github_missing_scopes({ scopes: githubBundle.missingScopes.join(", ") })}
                 </p>
             {/if}
             {#if githubActive}

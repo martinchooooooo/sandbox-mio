@@ -1,0 +1,21 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "event_log_waiting": "Ожидание событий…",
+  "task_model_download_label": "Загрузка модели",
+  "task_inference_setup_label": "Запуск модели",
+  "task_host_provision_label": "Подготовка хоста",
+  "task_agent_install_label": "Установка агента",
+  "task_podman_startup_label": "Запуск машины Podman",
+  "activity_title": "Активность",
+  "activity_empty": "Нет фоновой активности",
+  "activity_events_title": "События",
+  "activity_badge_tooltip": "Фоновая активность",
+  "activity_toast_succeeded": "{label} завершено",
+  "activity_toast_failed": "Ошибка: {label}",
+  "task_proxy_image_pull_label": "Загрузка образа прокси",
+  "task_base_image_build_label": "Готовим песочницы",
+  "task_sandbox_create_label": "Создание песочницы",
+  "task_sandbox_deploy_label": "Развёртывание песочницы",
+  "activity_task_subject": "{label}: {target}",
+  "activity_toast_failed_detail": "{label}: сбой — {error}"
+}

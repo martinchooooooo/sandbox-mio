@@ -5,6 +5,7 @@
 	import { Copy01Icon } from '@hugeicons/core-free-icons';
 	import { Button, type ButtonProps } from "$lib/components/ui/button/index.js";
 	import { cn } from "$lib/utils.js";
+	import { m } from "$lib/paraglide/messages.js";
 
 	let {
 		ref = $bindable(null),
@@ -42,7 +43,7 @@
 	data-copied={copied || undefined}
 	{variant}
 	{size}
-	aria-label={copied ? "Copied" : "Copy"}
+	aria-label={copied ? m.common_copied() : m.common_copy()}
 	class={cn("size-7", className)}
 	onclick={(e) => {
 		onclick?.(e);
@@ -56,4 +57,4 @@
 		<HugeiconsIcon icon={Copy01Icon} strokeWidth={2}  />
 	{/if}
 </Button>
-<span aria-live="polite" class="sr-only">{copied ? "Copied" : ""}</span>
+<span aria-live="polite" class="sr-only">{copied ? m.common_copied() : ""}</span>

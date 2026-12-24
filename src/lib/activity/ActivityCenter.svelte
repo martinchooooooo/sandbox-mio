@@ -157,11 +157,10 @@
             class={[popupClass, "w-72 max-w-[calc(100vw-2rem)] rounded-md border-2 bg-accent text-accent-foreground shadow-md px-3 py-2 pr-7 text-sm", placement === "corner" && "relative"]}
         >
             {headline?.hint}
-            <!-- TODO(i18n) -->
             <button
                 onclick={() => (hintDismissed = true)}
                 class="absolute right-2 top-1.5 leading-none opacity-70 hover:opacity-100"
-                aria-label="Dismiss"
+                aria-label={m.common_dismiss()}
             >✕</button>
         </div>
     {/if}

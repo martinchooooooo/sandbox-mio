@@ -4,6 +4,7 @@
     import * as Dialog from "$lib/components/ui/dialog/index.js";
     import { parseError } from "$lib/errors";
     import type { ApplyReport, Proposal } from "./net-policy";
+    import { m } from "$lib/paraglide/messages.js";
 
     let {
         open = $bindable(false),
@@ -61,9 +62,9 @@
 <Dialog.Root bind:open>
     <Dialog.Content class="max-h-[80vh] overflow-y-auto" data-net-policy-proposal-dialog>
         <Dialog.Header>
-            <Dialog.Title>Review network policy changes <!-- TODO(i18n) --></Dialog.Title>
+            <Dialog.Title>{m.netpolicy_proposal_title()}</Dialog.Title>
             <Dialog.Description>
-                The workspace file differs from the policy this sandbox runs. Nothing below is in force until you apply it. <!-- TODO(i18n) -->
+                {m.netpolicy_proposal_description()}
             </Dialog.Description>
         </Dialog.Header>
         <ul class="flex flex-col gap-1.5">
@@ -85,9 +86,9 @@
             <span class="text-xs text-red-500" data-proposal-error>{error}</span>
         {/if}
         <Dialog.Footer>
-            <Button variant="outline" disabled={busy} onclick={() => (open = false)} data-proposal-cancel>Cancel <!-- TODO(i18n) --></Button>
-            <Button variant="outline" disabled={busy} onclick={discard} data-proposal-discard>Discard changes <!-- TODO(i18n) --></Button>
-            <Button disabled={busy} onclick={apply} data-proposal-apply>Apply changes <!-- TODO(i18n) --></Button>
+            <Button variant="outline" disabled={busy} onclick={() => (open = false)} data-proposal-cancel>{m.projects_cancel()}</Button>
+            <Button variant="outline" disabled={busy} onclick={discard} data-proposal-discard>{m.netpolicy_proposal_discard()}</Button>
+            <Button disabled={busy} onclick={apply} data-proposal-apply>{m.netpolicy_proposal_apply()}</Button>
         </Dialog.Footer>
     </Dialog.Content>
 </Dialog.Root>

@@ -5,6 +5,12 @@ Records feature status changes only: creation (`Create`), reaching `implemented`
 history with at most one `Create` and one `Implement` entry per feature, so seeded dates are
 approximate. New entries go on top.
 
+## 2026-12-24
+
+* **Implement** [onboarding-story](onboarding-story/index.md): Phase F, the translation pass, is done as part of i18n-coverage, so every phase has shipped
+* **Implement** [i18n-coverage](i18n-coverage/index.md): 433 hard-coded strings moved into Paraglide, catalogs split into `messages/<area>/`, German and Russian completed and Spanish added
+* **Create** [i18n-coverage](i18n-coverage/index.md): find and translate every remaining hard-coded string, split the message catalogs by area, and add Spanish
+
 ## 2026-11-28
 
 * **Implement** [settings-ux](settings-ux/index.md): all four phases done; the Settings page is plain-language cards that save on change, with the copy in Paraglide `settings_*` keys in English, German and Russian and `copy.ts` removed

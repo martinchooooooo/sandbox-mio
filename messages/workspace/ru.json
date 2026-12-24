@@ -1,0 +1,104 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "nav_intro": "Руководство",
+  "nav_projects": "Главная",
+  "workspace_collapse": "Свернуть панель",
+  "workspace_expand": "Развернуть панель",
+  "workspace_tab_manage": "Панель",
+  "workspace_tab_terminal": "Терминал",
+  "workspace_tab_agents": "Агент Pro",
+  "workspace_open_folder": "Открыть папку",
+  "workspace_more_actions": "Другие действия",
+  "workspace_restart": "Перезапустить",
+  "workspace_start": "Запустить",
+  "workspace_stop": "Остановить",
+  "workspace_launcher_open": "Открыть",
+  "workspace_launcher_switch": "Переключиться",
+  "workspace_close_sandbox_label": "Закрыть {sandbox}",
+  "workspace_close_tab_label": "Закрыть {title}",
+  "nav_credentials": "Аккаунты и вход",
+  "nav_models": "Модели ИИ",
+  "nav_settings": "Настройки",
+  "dashboard_sections_label": "Разделы",
+  "dashboard_section_overview": "Обзор",
+  "dashboard_section_tools": "Инструменты",
+  "dashboard_section_ports": "Порты",
+  "dashboard_section_network": "Доступ в интернет",
+  "dashboard_section_remote": "На другом компьютере",
+  "dashboard_loading": "Загрузка…",
+  "dashboard_secrets_title": "Секреты",
+  "dashboard_summary_network": "Доступ в интернет: {status}",
+  "dashboard_summary_network_unknown": "неизвестно",
+  "dashboard_summary_network_off": "запись не ведётся",
+  "dashboard_summary_network_stopped": "запись остановлена",
+  "dashboard_summary_network_recorded": "запись идёт",
+  "dashboard_summary_ports": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} порт открыт",
+        "countPlural=few": "{count} порта открыто",
+        "countPlural=many": "{count} портов открыто",
+        "countPlural=other": "{count} порта открыто"
+      }
+    }
+  ],
+  "dashboard_summary_local": "Локально",
+  "sidebar_label": "Основная навигация",
+  "sidebar_sandboxes": "Песочницы",
+  "sidebar_new_sandbox": "Новая песочница",
+  "sidebar_no_sandboxes": "Песочниц пока нет",
+  "sidebar_activity": "Активность",
+  "sandbox_header_apps_label": "Приложения в этой песочнице",
+  "workspace_tab_chat": "Простой агент",
+  "workspace_delete_sandbox": "Удалить песочницу…",
+  "workspace_delete_title": "Удалить {sandbox}?",
+  "workspace_delete_body": "Будут удалены контейнер песочницы и установленные в нём инструменты. Файлы в рабочей папке останутся на вашем компьютере.",
+  "workspace_delete_confirm": "Удалить",
+  "workspace_launcher_close": "Закрыть",
+  "app_terminal_desc": "Текстовое окно, в котором вы вводите команды. Подойдёт, если вы уверенно работаете с техническими инструментами.",
+  "app_agents_desc": "Мощные ИИ-агенты для более крупных задач. Они пишут и редактируют файлы вашего проекта за вас.",
+  "app_agents_unavailable": "Добавьте ниже агента, чтобы включить это.",
+  "app_chat_desc": "Простой чат с ИИ-агентом. Попросите его обычными словами что-то создать или изменить и наблюдайте за его работой.",
+  "app_chat_unavailable": "Добавьте ниже агента Pi, чтобы включить это.",
+  "remote_proposal_not_deployed": "Непроверенные изменения сетевой политики не будут развёрнуты.",
+  "remote_secrets_copied": [
+    {
+      "declarations": [
+        "input count",
+        "input host",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} секрет будет скопирован в память: {host}.",
+        "countPlural=few": "{count} секрета будут скопированы в память: {host}.",
+        "countPlural=many": "{count} секретов будут скопированы в память: {host}.",
+        "countPlural=other": "{count} секрета будут скопированы в память: {host}."
+      }
+    }
+  ],
+  "health_busy": "Занята",
+  "health_low_memory": "Мало памяти",
+  "health_headline_ok": "Работает штатно",
+  "health_headline_busy": "Работает под нагрузкой",
+  "health_headline_strained": "Памяти почти не осталось — перезапуск может помочь",
+  "health_memory_of": "{used} из {total}",
+  "health_memory_label": "Память",
+  "health_cpu_label": "CPU",
+  "dashboard_summary_memory": "Память {used} / {limit}",
+  "dashboard_summary_memory_cpu": "Память {used} / {limit} · CPU {cpu}",
+  "terminal_connecting": "Подключение к терминалу…",
+  "terminal_ended": "Сеанс терминала завершён.",
+  "terminal_connect_failed": "Не удалось подключиться к терминалу.",
+  "workspace_destroy_unsynced": "У песочницы «{sandbox}» есть несинхронизированные изменения (хост: {host}). При удалении они будут потеряны.\n\nВсё равно удалить песочницу и потерять их?",
+  "workspace_destroy_anyway": "{message}\n\nВсё равно удалить песочницу и потерять изменения?"
+}

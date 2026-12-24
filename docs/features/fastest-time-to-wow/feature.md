@@ -13,4 +13,4 @@ Reshape first-run onboarding around one metric, the fastest time to a local-mode
 
 ## Status note
 
-`02_dev.md` exists; Phases B to H implemented (English literals, `TODO(i18n)` pending). Source: the Expert UX review. Phase A (the spike) has not run; it measures the baseline time-to-wow. Two decisions need the Expert: the definition of the wow moment (proposed: first pi reply) and the no-local-model outcome.
+`02_dev.md` exists; Phases B to H implemented, with translations from [i18n-coverage](../i18n-coverage/feature.md). Source: the Expert UX review. Phase A (the spike) has not run; it measures the baseline time-to-wow. Two decisions need the Expert: the definition of the wow moment (proposed: first pi reply) and the no-local-model outcome.
