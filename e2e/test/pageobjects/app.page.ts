@@ -42,8 +42,9 @@ export async function showPage(href: PageHref, timeout = UI_SETTLE): Promise<voi
  * calls this first; `main[data-home]` is the proof Home rendered, not just that the URL matches.
  */
 export async function showHome(timeout = UI_SETTLE): Promise<void> {
-  const home = await $("main[data-home]");
-  if (await home.isDisplayed()) return;
+  // Looked up twice: isDisplayed() throws when its element was missing at lookup but has appeared since,
+  // as Home does right after a delete or close.
+  if ((await $("main[data-home]").isExisting()) && (await $("main[data-home]").isDisplayed())) return;
   await showPage("/projects", timeout);
   await (await $("main[data-home]")).waitForDisplayed({ timeout, timeoutMsg: "Home (main[data-home]) never rendered" });
 }
