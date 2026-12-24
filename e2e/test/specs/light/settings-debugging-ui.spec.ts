@@ -52,6 +52,14 @@ describe("Settings — troubleshooting and appearance (no backend task)", functi
       const nextLocale = originalLocale === "de" ? "en" : "de";
       await SettingsPage.chooseLocale(nextLocale);
       assert.strictEqual(await SettingsPage.selectedLocale(), nextLocale, `Language choice "${nextLocale}" was not marked selected.`);
+
+      // The packaged macOS app loads from tauri://localhost, where WKWebView keeps no cookies.
+      await browser.execute(() => {
+        document.cookie = "PARAGLIDE_LOCALE=; path=/; max-age=0";
+      });
+      await browser.refresh();
+      await $("[data-locale-choice]").waitForDisplayed({ timeout: COMMAND });
+      assert.strictEqual(await SettingsPage.selectedLocale(), nextLocale, "The language choice did not survive a reload without cookies.");
     } finally {
       // Each restore runs on its own, so a failed theme restore cannot leave later specs in German.
       // The locale goes first: its reload can land mid-way through any other step.

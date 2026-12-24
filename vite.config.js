@@ -12,7 +12,9 @@ export default defineConfig(async () => ({
     paraglideVitePlugin({
       project: "./project.inlang",
       outdir: "./src/lib/paraglide",
-      strategy: ["cookie", "baseLocale"],
+      // localStorage first: the packaged macOS app (tauri://localhost) keeps no cookies. The cookie
+      // still holds the language chosen in older versions.
+      strategy: ["localStorage", "cookie", "baseLocale"],
     }),
   ],
 
