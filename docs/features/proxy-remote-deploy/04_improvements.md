@@ -17,7 +17,7 @@ Work noticed while planning [01_ideas.md](01_ideas.md) and [02_dev.md](02_dev.md
 
 ## A real non-WSL remote host in the e2e harness
 
-The `standard` tier's deploy target, `mio-tests-remote`, is a second WSL Podman machine sharing the local machine's image, so SELinux labelling, firewalld and older distribution Podman versions are never exercised (`02_dev.md`, Resolved Decision 7). A harness option pointing `REMOTE_CONNECTION` at a provisioned VM (for example a free-tier VM from `docs/features/cloud-sandboxes/01_ideas.md`) would close the gap. Deferred until such a host is available to the project.
+The `standard` tier's deploy target, `mio-tests-remote`, is a second WSL Podman machine sharing the local machine's image, so SELinux labelling, firewalld and older distribution Podman versions are never exercised (`02_dev.md`, Resolved Decision 7). A harness option pointing `REMOTE_CONNECTION` at a provisioned VM (for example a DigitalOcean machine, per `docs/features/cloud-sandboxes/04_improvements.md`) would close the gap. Deferred until such a host is available to the project.
 
 ## GitHub CLI login inside a deployed sandbox
 

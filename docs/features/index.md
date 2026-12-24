@@ -18,7 +18,7 @@
 ## idea
 
 * [chat-mcp-learning](chat-mcp-learning/index.md) - A built-in offline demo MCP server and MCP visibility in the native chat (server badges on tool calls, a tools popover), so users can learn what an MCP server does with the local model.
-* [cloud-sandboxes](cloud-sandboxes/index.md) - Top-level Cloud Sandboxes nav panel for administering remote Podman hosts, including Oracle Cloud and Google Cloud provisioning.
+* [cloud-sandboxes](cloud-sandboxes/index.md) - Create, prepare and delete remote sandbox hosts from inside the app, starting with DigitalOcean through OAuth, cloud-init and an app-owned SSH key.
 * [mcp-servers](mcp-servers/index.md) - An app-wide library of MCP servers, added by pasting a URL or README snippet and switched on per sandbox, rendered into the native MCP config of Claude Code, OpenCode and pi so Paseo, the terminal and the native chat all use them.
 
 ## implemented
