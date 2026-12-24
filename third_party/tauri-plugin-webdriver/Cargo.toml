@@ -132,6 +132,7 @@ features = [
     "WKUIDelegate",
     "WKPDFConfiguration",
     "WKFrameInfo",
+    "WKContentWorld",
     "block2",
     "objc2-app-kit",
 ]

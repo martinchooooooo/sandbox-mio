@@ -8,7 +8,7 @@ use block2::RcBlock;
 use objc2::runtime::AnyObject;
 use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSImage};
 use objc2_foundation::{NSData, NSDictionary, NSError, NSString};
-use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
+use objc2_web_kit::{WKContentWorld, WKSnapshotConfiguration, WKWebView};
 use serde_json::Value;
 use tauri::{Runtime, Webview};
 use tokio::sync::oneshot;
@@ -27,6 +27,50 @@ pub struct MacOSExecutor<R: Runtime> {
 impl<R: Runtime> MacOSExecutor<R> {
     pub fn new(webview: Webview<R>) -> Self {
         Self { webview }
+    }
+
+    /// Runs `body` as an async function body in the page and waits for the promise it returns, which
+    /// `evaluateJavaScript` rejects as an unsupported result type.
+    async fn call_async_js(&self, body: &str) -> Result<Value, WebDriverErrorResponse> {
+        let (tx, rx) = oneshot::channel();
+        let body = body.to_string();
+
+        let result = self.webview.with_webview(move |webview| unsafe {
+            let wk_webview: &WKWebView = &*webview.inner().cast();
+            let ns_body = NSString::from_str(&body);
+
+            let tx = std::sync::Mutex::new(Some(tx));
+            let block = RcBlock::new(move |result: *mut AnyObject, error: *mut NSError| {
+                let response = if let Some(error) = error.as_ref() {
+                    Err(error.localizedDescription().to_string())
+                } else {
+                    Ok(result.as_ref().map_or(Value::Null, |obj| ns_object_to_json(obj)))
+                };
+                if let Some(tx) = tx.lock().ok().and_then(|mut guard| guard.take()) {
+                    let _ = tx.send(response);
+                }
+            });
+
+            // The page's own world: scripts read globals such as `__TAURI_INTERNALS__`.
+            wk_webview.callAsyncJavaScript_arguments_inFrame_inContentWorld_completionHandler(
+                &ns_body,
+                None,
+                None,
+                &WKContentWorld::pageWorld(),
+                Some(&block),
+            );
+        });
+
+        if let Err(e) = result {
+            return Err(WebDriverErrorResponse::javascript_error(&e.to_string()));
+        }
+
+        match tokio::time::timeout(std::time::Duration::from_secs(30), rx).await {
+            Ok(Ok(Ok(value))) => Ok(value),
+            Ok(Ok(Err(error))) => Err(WebDriverErrorResponse::javascript_error(&error)),
+            Ok(Err(_)) => Err(WebDriverErrorResponse::javascript_error("Channel closed")),
+            Err(_) => Err(WebDriverErrorResponse::javascript_error("Script timeout")),
+        }
     }
 }
 
@@ -660,7 +704,7 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
             .map_err(|e| WebDriverErrorResponse::invalid_argument(&e.to_string()))?;
 
         let wrapper = format!(
-            r"(function() {{
+            r"return (function() {{
                 var ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
                 function deserializeArg(arg) {{
                     if (arg === null || arg === undefined) return arg;
@@ -684,17 +728,7 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
                 return fn.apply(null, args);
             }})()"
         );
-        let result = self.evaluate_js(&wrapper).await?;
-
-        if let Some(success) = result.get("success").and_then(Value::as_bool) {
-            if success {
-                return Ok(result.get("value").cloned().unwrap_or(Value::Null));
-            } else if let Some(error) = result.get("error").and_then(Value::as_str) {
-                return Err(WebDriverErrorResponse::javascript_error(error));
-            }
-        }
-
-        Ok(Value::Null)
+        self.call_async_js(&wrapper).await
     }
 
     async fn execute_async_script(
@@ -707,7 +741,7 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
             .map_err(|e| WebDriverErrorResponse::invalid_argument(&e.to_string()))?;
 
         let wrapper = format!(
-            r"new Promise(function(resolve, reject) {{
+            r"return new Promise(function(resolve, reject) {{
                 try {{
                     var ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
                     function deserializeArg(arg) {{
@@ -737,17 +771,7 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
             }})"
         );
 
-        let result = self.evaluate_js(&wrapper).await?;
-
-        if let Some(success) = result.get("success").and_then(Value::as_bool) {
-            if success {
-                return Ok(result.get("value").cloned().unwrap_or(Value::Null));
-            } else if let Some(error) = result.get("error").and_then(Value::as_str) {
-                return Err(WebDriverErrorResponse::javascript_error(error));
-            }
-        }
-
-        Ok(Value::Null)
+        self.call_async_js(&wrapper).await
     }
 
     // =========================================================================

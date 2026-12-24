@@ -17,6 +17,10 @@ their whole window. The app builds a bare `Window` and hosts its UI in child web
 - `src/server/handlers/window.rs`: handle listing, switching and closing go through those helpers.
 - `src/platform/mod.rs`, `src/platform/macos.rs`: the macOS executor holds a `Webview` instead of a
   `WebviewWindow`; window-level calls (rect, maximize, minimize, fullscreen) go through `Webview::window()`.
-- `Cargo.toml`: enables tauri's `unstable` feature, which gates `Manager::webviews`.
+- `src/platform/macos.rs`: `execute/sync` and `execute/async` run through `callAsyncJavaScript`, which waits
+  for a returned promise as WebDriver requires. Upstream's `evaluateJavaScript` fails every such script with
+  `JavaScript execution returned a result of an unsupported type`.
+- `Cargo.toml`: enables tauri's `unstable` feature, which gates `Manager::webviews`, and the
+  `WKContentWorld` binding.
 
 Drop this directory and the `[patch]` entry once upstream drives child webviews.
