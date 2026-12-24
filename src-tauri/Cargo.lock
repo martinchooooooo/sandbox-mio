@@ -6328,8 +6328,6 @@ dependencies = [
 [[package]]
 name = "tauri-plugin-webdriver"
 version = "0.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4e3ecfab5ae6160c9670d50d957bf8ba56adba0bef530b1fbe451b8e36fc9be4"
 dependencies = [
  "async-trait",
  "axum 0.8.9",

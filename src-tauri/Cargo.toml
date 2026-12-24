@@ -7,6 +7,10 @@ members = ["crates/*"]
 default-members = [".", "crates/*"]
 resolver = "2"
 
+# The macOS e2e WebDriver server, patched to drive child webviews (third_party/tauri-plugin-webdriver/PATCH.md).
+[patch.crates-io]
+tauri-plugin-webdriver = { path = "../third_party/tauri-plugin-webdriver" }
+
 # Versions shared by the app and the crates, so each external crate resolves to one specification.
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

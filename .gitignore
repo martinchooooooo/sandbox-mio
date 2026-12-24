@@ -28,3 +28,6 @@ e2e/.tmp
 # Stray Windows NUL device-files created by accidental `> NUL` redirects
 NUL
 **/NUL
+
+# Vendored crate build output
+/third_party/*/target/
