@@ -133,9 +133,8 @@ pub fn podman_literal_path() -> String {
 /// machine returns in well under a second).
 ///
 /// A user watching a spinner reads anything past this as the app being broken, not "still working"
-/// — this is a UX bound, not just a hang guard, which is why `machine start` and `build` (the two
-/// calls on this seam that are legitimately slow, not stuck) get their own longer allowances below
-/// instead of inheriting it. See [`call_timeout`].
+/// — this is a UX bound, not just a hang guard, which is why the calls that are legitimately slow,
+/// not stuck, get their own longer allowances below instead of inheriting it. See [`call_timeout`].
 const PODMAN_CALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// `podman machine start`: a cold WSL boot after the machine has sat stopped for days can take well
@@ -144,19 +143,23 @@ const PODMAN_CALL_TIMEOUT: Duration = Duration::from_secs(30);
 /// than the old blanket 300s.
 const MACHINE_START_TIMEOUT: Duration = Duration::from_secs(150);
 
+/// `podman machine init` downloads the VM image, close to 1 GB on Apple silicon: 30 minutes covers
+/// that at about 5 Mbit/s. Cutting it off early leaves the user with no machine at all.
+const MACHINE_INIT_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+
 /// `podman build` of the base image: installing mise, Herdr, and apt packages easily exceeds 20s
 /// and can run longer over a slow network or disk — bounded generously, but not open-ended.
 const BUILD_TIMEOUT: Duration = Duration::from_secs(180);
 
-/// Picks the timeout for `args` by call shape — `machine start` and `build` are the only calls on
-/// this seam that are legitimately slow rather than stuck; everything else, including `machine`'s
-/// other subcommands, gets the tight default. Connection-stripped so a remote `--connection <c>
-/// build ...` still matches.
+/// Picks the timeout for `args` by call shape: calls that download, build or boot something are
+/// legitimately slow rather than stuck; everything else, including `machine`'s other subcommands,
+/// gets the tight default. Connection-stripped so a remote `--connection <c> build ...` still matches.
 fn call_timeout(args: &[&str]) -> Duration {
     if is_monitor_call(args) {
         return MONITOR_CALL_TIMEOUT;
     }
     match strip_connection(args) {
+        ["machine", "init", ..] => MACHINE_INIT_TIMEOUT,
         ["machine", "start", ..] => MACHINE_START_TIMEOUT,
         ["build", ..] => BUILD_TIMEOUT,
         ["exec", ..] if is_package_install(args) => PACKAGE_INSTALL_TIMEOUT,
@@ -444,9 +447,20 @@ impl SystemPodmanRunner {
     }
 }
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn machine_init_outlasts_an_image_download_and_other_machine_calls_do_not() {
+        let name = DEFAULT_MACHINE_NAME;
+        assert_eq!(call_timeout(&["machine", "init", name]), MACHINE_INIT_TIMEOUT);
+        assert_eq!(call_timeout(&["machine", "start", name]), MACHINE_START_TIMEOUT);
+        assert_eq!(call_timeout(&["machine", "rm", "-f", name]), PODMAN_CALL_TIMEOUT);
+        assert_eq!(call_timeout(&MACHINE_LIST_ARGV), PODMAN_CALL_TIMEOUT);
+        // Only the subcommand qualifies, not a container that happens to be named after it.
+        assert_eq!(call_timeout(&["start", "machine", "init"]), PODMAN_CALL_TIMEOUT);
+    }
 
     #[test]
     fn monitor_calls_get_the_short_bound_and_nothing_else_does() {

@@ -235,6 +235,10 @@ impl MachineManager for PodmanMachineManager {
 const WSL_REBOOT_MESSAGE: &str =
     "WSL2 was installed and needs a restart to finish. Restart Windows, then try again.";
 
+/// Held for a whole [`bring_up`]: a second `machine init` waits on Podman's lock, then recreates
+/// the machine the first one made, because Podman checks for an existing machine before locking.
+static BRING_UP_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// The one Podman bring-up sequence behind the welcome flow's `prepare()` and the projects-page
 /// recovery commands (`src-tauri/src/commands/machine.rs`): WSL check and install, machine init,
 /// guarded start, socket activation, readiness poll. The WSL parts run only when
@@ -243,6 +247,8 @@ const WSL_REBOOT_MESSAGE: &str =
 /// Both start guards are load-bearing (`docs/features/techdebt-sweep/02_dev.md`, Resolved Decision
 /// 6): never `podman machine start` a running machine, and never `wsl --shutdown` while another
 /// machine runs, since that stops every WSL distribution on the host.
+///
+/// Concurrent calls run one after another, so a later one skips what an earlier one finished.
 pub async fn bring_up<F>(
     machine: &dyn MachineManager,
     entry: BringUpEntry,
@@ -251,6 +257,7 @@ pub async fn bring_up<F>(
 where
     F: FnMut(BringUpEvent) + Send,
 {
+    let _running = BRING_UP_LOCK.lock().await;
     if entry == BringUpEntry::Full {
         if machine.uses_wsl() {
             wsl_step(machine, &mut on_event).await?;
@@ -418,6 +425,7 @@ impl MachineReadinessProvider for PodmanMachineManager {
 #[cfg(test)]
 mod tests {
     use std::collections::VecDeque;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;
 
     use super::*;
@@ -429,7 +437,7 @@ mod tests {
         uses_wsl: bool,
         wsl_ready: bool,
         install_needs_reboot: bool,
-        exists: bool,
+        exists: AtomicBool,
         running: bool,
         other_running: bool,
         start_results: Mutex<VecDeque<bool>>,
@@ -443,7 +451,7 @@ mod tests {
                 uses_wsl: true,
                 wsl_ready: true,
                 install_needs_reboot: false,
-                exists: true,
+                exists: AtomicBool::new(true),
                 running: false,
                 other_running: false,
                 start_results: Mutex::new(VecDeque::from([true])),
@@ -507,10 +515,13 @@ mod tests {
         }
         async fn machine_exists(&self) -> Result<bool, BackendError> {
             self.record("machine_exists");
-            Ok(self.exists)
+            Ok(self.exists.load(Ordering::SeqCst))
         }
         async fn init_machine(&self) -> Result<(), BackendError> {
             self.record("init_machine");
+            // Lets a concurrent bring-up run while the machine is still being created.
+            tokio::task::yield_now().await;
+            self.exists.store(true, Ordering::SeqCst);
             Ok(())
         }
         async fn reset_stuck_machine(&self) -> Result<(), BackendError> {
@@ -589,11 +600,22 @@ mod tests {
     #[tokio::test]
     async fn full_entry_inits_a_missing_machine() {
         let mut machine = FakeMachine::new();
-        machine.exists = false;
+        machine.exists = AtomicBool::new(false);
         let (result, events) = run(&machine, BringUpEntry::Full).await;
         assert!(result.is_ok());
         assert_eq!(machine.count("init_machine"), 1);
         assert!(events.contains(&BringUpEvent::StepDone(STEP_MACHINE_INIT)));
+    }
+
+    #[tokio::test]
+    async fn concurrent_bring_ups_init_the_machine_once() {
+        let mut machine = FakeMachine::new();
+        machine.exists = AtomicBool::new(false);
+        machine.start_results = Mutex::new(VecDeque::from([true, true]));
+        let ((first, _), (second, _)) =
+            tokio::join!(run(&machine, BringUpEntry::Full), run(&machine, BringUpEntry::Full));
+        assert!(first.is_ok() && second.is_ok());
+        assert_eq!(machine.count("init_machine"), 1);
     }
 
     #[tokio::test]
@@ -612,7 +634,7 @@ mod tests {
     async fn without_wsl_full_entry_only_inits_starts_and_polls() {
         let mut machine = FakeMachine::new();
         machine.uses_wsl = false;
-        machine.exists = false;
+        machine.exists = AtomicBool::new(false);
         let (result, _) = run(&machine, BringUpEntry::Full).await;
         assert!(result.is_ok());
         assert_eq!(
