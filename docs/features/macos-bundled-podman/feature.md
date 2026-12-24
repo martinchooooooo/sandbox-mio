@@ -1,14 +1,14 @@
 ---
 type: feature
 title: "macos-bundled-podman"
-description: "Bundle the Podman client, vfkit and gvproxy into the macOS app, as the Windows build does, and let the app bring up a Podman machine on macOS without WSL."
-status: idea
+description: "Bundle the Podman client, vfkit and gvproxy into the macOS app, use them when no Podman is installed, and let the app bring up a Podman machine on macOS without WSL."
+status: in-progress
 depends_on: [xtask-hardening]
 architecture: [docs/architecture/providers.md, docs/architecture/transport.md]
 ---
 
 # macos-bundled-podman
 
-Bundle the Podman client, vfkit and gvproxy into the macOS app, as the Windows build does, and let the app bring up a Podman machine on macOS without WSL.
+Bundle the Podman client, vfkit and gvproxy into the macOS app, use them when no Podman is installed, and let the app bring up a Podman machine on macOS without WSL.
 
-Status note: only [01_ideas.md](01_ideas.md) exists. The bundle contents were confirmed from the release archives on a Windows host ([spike](spike/01_pkg-contents.md)); nothing has been run on macOS.
+Status note: implemented from [01_ideas.md](01_ideas.md) without a build plan: client resolution, the macOS fetch and staging, the bundle configuration and the bring-up without WSL. All of it was written on a Windows host. Remaining: run it on a Mac, with and without an installed Podman (Open Questions 4 and 5 in [01_ideas.md](01_ideas.md)), then signing and notarization.

@@ -6,6 +6,9 @@ use mio_domain::types::BackendError;
 /// Methods operate on the default machine's CLI, WSL kernel, and rootless API socket.
 #[async_trait::async_trait]
 pub trait MachineManager: Send + Sync {
+    /// True if machines run on WSL (Windows). Elsewhere [`super::bring_up`] never touches WSL and
+    /// relies on the machine's own systemd to serve the rootless socket.
+    fn uses_wsl(&self) -> bool;
     /// True if the default machine's `Running` field is true. Call `poll_ready` for socket readiness.
     async fn machine_is_running(&self) -> Result<bool, BackendError>;
     /// True if any machine other than the default is running. Conservative: errors return false.

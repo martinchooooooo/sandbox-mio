@@ -74,8 +74,12 @@ cargo xtask package
 ```
 
 Stages the bundled Mutagen/llama.cpp/Podman binaries (if not already present) and
-builds a release NSIS installer under
-`src-tauri/target/release/bundle/nsis/`, with the `devtools` feature dropped.
+builds a release bundle under `src-tauri/target/release/bundle/`, with the `devtools`
+feature dropped: an NSIS installer on Windows, `.app` and `.dmg` on macOS.
+
+On macOS llama.cpp is not bundled, so local models are unavailable, and the bundle is
+neither signed nor notarized. The app uses an installed Podman when it finds one and the
+bundled one otherwise.
 
 ### Auto-updater setup (one-time, not done by this repo)
 

@@ -77,10 +77,11 @@ impl Bootstrap {
             self.podman_runner.clone(),
             app.handle().clone(),
         ));
-        // Only Windows bundles Podman; elsewhere `podman_command` resolves the system `podman` on PATH.
-        if cfg!(windows) && !mio_domain::mock_backend_enabled() {
-            if let Ok(resource_dir) = app.path().resource_dir() {
-                mio_process::podman::set_podman_resource_dir(resource_dir.join("podman"));
+        if !mio_domain::mock_backend_enabled() {
+            let bundled = app.path().resource_dir().ok().map(|dir| dir.join("podman"));
+            match mio_process::podman::init_podman_client(bundled) {
+                Some(client) => tracing::info!(target: "process", exe = %client.exe.display(), bundled = client.helper_dir.is_some(), "resolved podman"),
+                None => tracing::warn!(target: "process", "no installed or bundled podman found"),
             }
         }
         let mutagen_runner: Arc<dyn ProcessRunner> = if mio_domain::mock_backend_enabled() {

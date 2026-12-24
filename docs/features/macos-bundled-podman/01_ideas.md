@@ -5,9 +5,11 @@ feature: macos-bundled-podman
 ---
 # macOS Bundled Podman
 
-The Windows build ships its own container engine client: `cargo xtask` stages `podman.exe`, `gvproxy.exe` and `win-sshproxy.exe` into `src-tauri/binaries/podman`, Tauri copies the directory into the app's resources, and `mio_process::podman::podman_command()` runs the bundled client with `CONTAINERS_HELPER_BINARY_DIR` pointing at the same directory. The macOS build bundles only Mutagen; `src-tauri/tauri.macos.conf.json` drops both `binaries/podman` and `binaries/llama`, so a macOS user must install Podman separately and the app resolves `podman` from `PATH`. This document covers bundling Podman on macOS so the app works without a separate Podman install, plus the minimum macOS machine-readiness work that makes the bundled client usable. Local inference (llama.cpp) on macOS is out of scope. Spike evidence for the bundle contents is in [spike/01_pkg-contents.md](spike/01_pkg-contents.md); nothing here has been executed on macOS because the authoring host was Windows.
+The Windows build ships its own container engine client: `cargo xtask` stages `podman.exe`, `gvproxy.exe` and `win-sshproxy.exe` into `src-tauri/binaries/podman`, Tauri copies the directory into the app's resources, and `mio_process::podman::podman_command()` runs the bundled client with `CONTAINERS_HELPER_BINARY_DIR` pointing at the same directory. The macOS build bundles only Mutagen; `src-tauri/tauri.macos.conf.json` drops both `binaries/podman` and `binaries/llama`, so a macOS user must install Podman separately and the app resolves `podman` from `PATH`. This document covers bundling Podman on macOS so the app works without a separate Podman install while still preferring one that is installed, plus the minimum macOS machine-readiness work that makes the bundled client usable. Local inference (llama.cpp) on macOS is out of scope. Spike evidence for the bundle contents is in [spike/01_pkg-contents.md](spike/01_pkg-contents.md); nothing here has been executed on macOS because the authoring host was Windows.
 
 ## Current State
+
+This section describes the code before the feature; [feature.md](feature.md) records what has landed since.
 
 - **Fetching.** `fetch_bundled_binaries()` in `xtask/src/binaries.rs` stages Mutagen on every platform and llama.cpp and Podman on Windows only. `fetch_podman()` panics with `todo!` off Windows. `PODMAN_VERSION` (`v5.6.2`) and `PODMAN_SHA256` pin the Windows remote-client zip; every download is checked against a pinned SHA-256 (`download_verified()`).
 - **Staging.** `stage_podman()` in `xtask/src/dev.rs` and the podman group of `asset_groups()` in `xtask/src/worktree.rs` are skipped off Windows. Sibling-worktree linking in `setup_worktree()` depends on the `STAGED_VERSIONS` manifest (`record_staged_version()` in `xtask/src/binaries.rs`).
@@ -27,7 +29,7 @@ The macOS bundle stages `podman`, `vfkit` and `gvproxy` flat into `src-tauri/bin
 
 ### Runtime resolution
 
-`set_podman_resource_dir()` is called on macOS as well as Windows when the staged directory exists. `podman_command()`, `podman_command_std()` and `podman_literal_path()` build the executable name with `std::env::consts::EXE_SUFFIX` instead of `podman.exe`. `CONTAINERS_HELPER_BINARY_DIR` already tells Podman where to find `gvproxy`; the same variable is expected to cover `vfkit` (unverified, Open Question 5).
+`init_podman_client()` in `src-tauri/crates/process/src/podman.rs` picks one client at startup. On macOS an installed `podman` wins and the bundled one is the fallback; Windows always runs the bundled one. The installed client is searched for on `PATH`, then in `/opt/podman/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, because an app opened from Finder does not inherit the shell's `PATH`. The resolved absolute path also feeds the `ProxyCommand` string, which `ssh` and Mutagen run outside the app. An installed client runs without `CONTAINERS_HELPER_BINARY_DIR`, so it uses its own helpers. For the bundled client, `CONTAINERS_HELPER_BINARY_DIR` already tells Podman where to find `gvproxy`; the same variable is expected to cover `vfkit` (unverified, Open Question 5).
 
 ### Machine readiness without WSL
 
@@ -48,7 +50,7 @@ macOS needs no WSL step and no socket-activation step: `podman machine init` and
 - **Chosen:** the per-architecture `podman-installer-macos-<arch>.pkg` from the pinned Podman release. It is the only upstream asset that carries a version-matched `podman`, `vfkit` and `gvproxy` (spike).
 - **Rejected: `podman-remote-release-darwin_<arch>.zip`.** Smaller (24 MB) and extractable with plain `tar`, but holds only `podman` and `podman-mac-helper`; `vfkit` and `gvproxy` would still need separate sourcing.
 - **Rejected: download `vfkit` and `gvproxy` from their own repositories next to the zip.** Adds two more pinned versions and checksums to keep compatible with Podman 5.6.2; Podman releases test only the set the installer ships.
-- **Rejected: require Homebrew or Podman Desktop (status quo).** Depends on host-global state (`PATH`, a package manager the user may not have) and cannot be pinned, so a user's Podman version can drift from the one the app is tested against.
+- **Rejected: require Homebrew or Podman Desktop (status quo).** An installed Podman is used when present, but requiring one depends on host-global state (`PATH`, a package manager the user may not have) and cannot be pinned, so a user's Podman version can drift from the one the app is tested against.
 
 ### Architecture handling: one package per host architecture
 
@@ -72,6 +74,12 @@ macOS needs no WSL step and no socket-activation step: `podman machine init` and
 - **Rejected: parse the xar and cpio layers in Rust.** Works on every host (the spike script does it in 60 lines of Python) but adds a parser to `xtask` for a case with no cross-staging need.
 - **Rejected: `tar`.** bsdtar reads xar, but the component package's payload is a nested gzip cpio that needs a second pass; `pkgutil` does both.
 
+### Client choice: installed first, bundled as fallback
+
+- **Chosen:** prefer an installed `podman`. The user's client matches the version that created their `podman-machine-default`, and bundling only has to serve users who have none.
+- **Cost:** the installed version is not pinned and is not checked, so the app can meet a Podman it was never tested against.
+- **Rejected: bundled first, as on Windows.** A pinned client would drive a machine that a different installed version owns.
+
 ### Machine isolation: keep the default machine
 
 - **Chosen:** the bundled client targets the same `podman-machine-default` connection as the system Podman and as the Windows build, with `MIO_PODMAN_MACHINE` and `PODMAN_CONNECTION` still overriding it for e2e (`mio-tests`). Parity keeps the machine-readiness code path single-sourced.
@@ -88,13 +96,13 @@ macOS needs no WSL step and no socket-activation step: `podman machine init` and
 
 ## Open Questions
 
-1. **Machine readiness scope.** Is the macOS bring-up (machine init and start without WSL, in `src-tauri/src/machine/mod.rs`) part of this feature? Recommendation: yes, minimally; without it the bundled client cannot be exercised end to end, and the current manager calls `wsl --status` on macOS. The alternative is a separate feature with bundling landing first against a hand-created machine.
+1. **Machine readiness scope.** Resolved: yes, included. Was: is the macOS bring-up (machine init and start without WSL, in `src-tauri/src/machine/mod.rs`) part of this feature? Recommendation: yes, minimally; without it the bundled client cannot be exercised end to end, and the current manager calls `wsl --status` on macOS. The alternative is a separate feature with bundling landing first against a hand-created machine.
 2. **krunkit and libkrun in the bundle.** Recommendation: omit until local inference on macOS needs GPU-backed containers.
 3. **Machine isolation from a user's own Podman.** Recommendation: keep the shared default machine for parity with Windows; revisit if a version clash between a system Podman and the bundled 5.6.2 shows up in practice.
 4. **Signing and notarization.** Recommendation: defer to its own feature. What must be proven first on a Mac: whether Tauri's bundle signing preserves the upstream signature and entitlements of resource binaries, and whether hardened-runtime notarization accepts an unmodified `vfkit`.
 5. **Helper lookup from the resource directory.** Does `vfkit` resolve through `CONTAINERS_HELPER_BINARY_DIR` as `gvproxy` does on Windows? If not, the fallback is a `containers.conf` helper-binaries entry written by the app, which changes the Runtime resolution section.
 6. **CI cost.** Keeping `binaries/podman` in the macOS bundle makes `tauri-build` require the staged directory, so `.github/workflows/ci-macos.yml` must fetch a 58 MB package each run unless the staged directory is cached by `PODMAN_VERSION`. Recommendation: cache.
-7. **Missing staged directory.** Should a dev build with no staged `podman` directory fall back to the system `podman` on macOS (friendlier for contributors with Homebrew Podman) instead of failing as the Windows build does? Recommendation: fall back, by setting the resource directory only when `podman/podman` exists.
+7. **Missing staged directory.** Resolved: an installed Podman is preferred, so an unstaged bundle matters only when none is installed. Was: should a dev build with no staged `podman` directory fall back to the system `podman` on macOS (friendlier for contributors with Homebrew Podman) instead of failing as the Windows build does? Recommendation: fall back, by setting the resource directory only when `podman/podman` exists.
 
 ## Common Gotchas
 
@@ -103,7 +111,7 @@ macOS needs no WSL step and no socket-activation step: `podman machine init` and
 | `tar: This does not look like a tar archive` when listing a `.pkg` | A macOS installer package is a xar archive holding a gzip-compressed cpio payload; Windows bsdtar reads neither layer | On macOS run `pkgutil --expand-full`; on other hosts use `docs/features/macos-bundled-podman/spike/list_pkg_payload.py` for inspection |
 | `podman machine start` on macOS cannot find `vfkit` or `gvproxy` | The staged directory is missing a helper, or `CONTAINERS_HELPER_BINARY_DIR` is not set on the call | Stage all three binaries and keep the variable set in both `podman_command()` and `podman_command_std()` in `src-tauri/crates/process/src/podman.rs` |
 | Bundled Podman launches `podman.exe` path and fails with "No such file or directory" on macOS | `podman_command()`, `podman_command_std()` and `podman_literal_path()` hardcode the `.exe` suffix | Build the name with `std::env::consts::EXE_SUFFIX` in all three functions |
-| The bundled client is never used on macOS | `src-tauri/src/bootstrap.rs` calls `set_podman_resource_dir()` only under `cfg!(windows)` | Widen the condition to macOS and gate it on the staged directory existing |
+| The bundled client is never used on a development Mac | An installed `podman` wins in `init_podman_client()`; the `resolved podman` line in `mio.log` names the client in use | Test the fallback on a Mac without Podman in `PATH` or the three searched directories |
 | `cargo tauri build` on macOS fails with a missing resource path | `src-tauri/tauri.conf.json` maps `binaries/podman`, and `src-tauri/tauri.macos.conf.json` no longer nulls it, but `xtask` did not stage the directory | Run `cargo xtask dev --setup` (or `fetch_bundled_binaries()`) first, and cache the directory in `.github/workflows/ci-macos.yml` |
 | `bring_up()` reports a WSL failure on macOS | `PodmanMachineManager` always runs the WSL-install step and the `wsl --shutdown` retry ladder | Select the step list per OS in `setup_steps()` and `bring_up()` (`src-tauri/src/machine/mod.rs`) |
 | `vfkit` refuses to start a VM from a signed app bundle | Re-signing replaced the upstream signature and dropped the `com.apple.security.virtualization` entitlement | Sign the nested `vfkit` with an entitlements file that grants the virtualization entitlement; resolve under Open Question 4 |

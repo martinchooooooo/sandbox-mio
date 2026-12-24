@@ -1,4 +1,5 @@
-//! `package`: stages the bundled binaries and builds the release NSIS installer.
+//! `package`: stages the bundled binaries and builds the release bundle for this host (NSIS
+//! on Windows, `.app` and `.dmg` on macOS, `.deb` and AppImage on Linux).
 
 use crate::binaries::fetch_bundled_binaries;
 use crate::exec::run;

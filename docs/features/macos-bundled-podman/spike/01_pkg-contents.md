@@ -28,4 +28,4 @@ Date: 2026-11-28. Host: Windows 11 (no macOS available), so only the downloaded 
 
 - Whether `vfkit` starts a machine VM when launched from a directory named by `CONTAINERS_HELPER_BINARY_DIR` rather than `/opt/podman/bin`.
 - Whether the binaries are code-signed, by whom, and which entitlements `vfkit` carries (`com.apple.security.virtualization` is expected).
-- The contents of the amd64 and universal packages (assumed to mirror arm64).
+- The contents of the universal package. The amd64 package was inspected on 2026-12-24 and lists the same files as arm64.

@@ -36,12 +36,16 @@ pub(crate) const LLAMA_VERSION: &str = "b9835";
 /// the GitHub releases API (llama.cpp publishes no checksum file).
 const LLAMA_SHA256: &str = "3aaa9403ade87bc12519642139b7fcad9549f3fe045f6e0424c7b4640b49b386";
 
-/// Podman release whose Windows remote-client archive is staged as the bundled container engine
-/// (`src-tauri/binaries/podman`). Pinned so every checkout stages the same `podman`/`gvproxy`/
-/// `win-sshproxy` that `mio_process::podman::podman_command()` resolves at runtime.
+/// Podman release staged as the bundled container engine (`src-tauri/binaries/podman`) on Windows and
+/// macOS. Pinned so every checkout stages the same client and helpers for
+/// `mio_process::podman::init_podman_client()` to resolve at runtime.
 pub(crate) const PODMAN_VERSION: &str = "v5.6.2";
 /// SHA-256 of `podman-remote-release-windows_amd64.zip`, from the release's published `shasums`.
 const PODMAN_SHA256: &str = "9c86b2686dabc287af1de1b4fadc506310718bf84fccbd12f0831fc7726a7cd5";
+/// SHA-256 of `podman-installer-macos-arm64.pkg`, from the release asset's `digest` in the GitHub API.
+const PODMAN_MACOS_ARM64_SHA256: &str = "bf45bea14045881732fc58ff49a472a40c922ad557279a0fb5497db6ebf57a1b";
+/// SHA-256 of `podman-installer-macos-amd64.pkg`, from the same source.
+const PODMAN_MACOS_AMD64_SHA256: &str = "a927e8396fa2cc8962eafc3dc853b2dae27d8661806d4ed3fbeefc1bc4e415f6";
 
 /// Absolute path to the bsdtar that ships in `System32`. A bare `tar` on PATH may resolve to msys
 /// or GNU tar (e.g. from Git for Windows), which cannot extract zip archives and reads `C:\...`
@@ -195,14 +199,15 @@ fn install_file(from: &Path, to: &Path) {
     fs::rename(&partial, to).unwrap();
 }
 
-/// Stages the bundled binaries into `src-tauri/binaries` (each a no-op once present). Off Windows only
-/// Mutagen is bundled: the app runs the system `podman`, and `tauri.linux.conf.json` and
-/// `tauri.macos.conf.json` drop the llama.cpp and Podman resources, so a Linux or macOS build has no
-/// local inference engine yet.
+/// Stages the bundled binaries into `src-tauri/binaries` (each a no-op once present): Mutagen
+/// everywhere, Podman on Windows and macOS, llama.cpp on Windows only. `tauri.linux.conf.json` and
+/// `tauri.macos.conf.json` drop what is not staged, so neither has a local inference engine yet.
 pub(crate) fn fetch_bundled_binaries() {
     fetch_mutagen();
     if cfg!(windows) {
         fetch_llama();
+    }
+    if BUNDLES_PODMAN {
         fetch_podman();
     }
 }
@@ -354,39 +359,61 @@ pub(crate) fn fetch_llama() {
     println!("Staged llama.cpp engine: {}", dest_dir.display());
 }
 
-/// The files [`fetch_podman`] stages into `src-tauri/binaries/podman`.
-const PODMAN_FILES: [&str; 3] = ["podman.exe", "gvproxy.exe", "win-sshproxy.exe"];
+/// Whether this host's build bundles Podman. Linux has no machine to manage and uses the system one.
+pub(crate) const BUNDLES_PODMAN: bool = cfg!(any(windows, target_os = "macos"));
 
-/// Download the official Podman Windows remote-client archive and stage `podman.exe`,
-/// `gvproxy.exe`, and `win-sshproxy.exe` flat into `src-tauri/binaries/podman` (see
-/// `src-tauri/binaries/podman/README.md`). `mio_process::podman::podman_command()` resolves these
-/// from the bundled resource dir at runtime instead of PATH.
-pub(crate) fn fetch_podman() {
-    if !cfg!(windows) {
-        todo!("Podman fetch is implemented for Windows only");
+/// The client among [`PODMAN_FILES`], relative to `src-tauri/binaries`; its presence marks the group staged.
+pub(crate) const PODMAN_SENTINEL: &str = if cfg!(windows) { "podman/podman.exe" } else { "podman/podman" };
+
+/// The files [`fetch_podman`] stages into `src-tauri/binaries/podman`: the client and the helpers it
+/// starts a machine with (`vfkit` is the macOS hypervisor front end).
+const PODMAN_FILES: [&str; 3] = if cfg!(windows) {
+    ["podman.exe", "gvproxy.exe", "win-sshproxy.exe"]
+} else {
+    ["podman", "gvproxy", "vfkit"]
+};
+
+/// The release asset [`PODMAN_FILES`] come from, with its digest. macOS takes the installer package:
+/// the macOS remote-client zip carries neither `gvproxy` nor `vfkit`.
+fn podman_asset() -> (&'static str, &'static str) {
+    match (env::consts::OS, env::consts::ARCH) {
+        // The x64 client also serves Windows on Arm, through emulation.
+        ("windows", _) => ("podman-remote-release-windows_amd64.zip", PODMAN_SHA256),
+        ("macos", "aarch64") => ("podman-installer-macos-arm64.pkg", PODMAN_MACOS_ARM64_SHA256),
+        ("macos", "x86_64") => ("podman-installer-macos-amd64.pkg", PODMAN_MACOS_AMD64_SHA256),
+        (os, arch) => panic!("no Podman bundle is pinned for {os}/{arch}"),
     }
+}
+
+/// Downloads the official Podman release asset for this host and stages [`PODMAN_FILES`] flat into
+/// `src-tauri/binaries/podman`, where `mio_process::podman::init_podman_client()` finds them at runtime.
+pub(crate) fn fetch_podman() {
+    let (asset, sha256) = podman_asset();
     let dest_dir = binaries_dir().join("podman");
-    let podman_exe = dest_dir.join("podman.exe");
     let files_present = PODMAN_FILES.iter().all(|name| dest_dir.join(name).exists());
-    if already_staged("podman", PODMAN_VERSION, files_present, "Podman", &podman_exe) {
+    if already_staged("podman", PODMAN_VERSION, files_present, "Podman", &binaries_dir().join(PODMAN_SENTINEL)) {
         return;
     }
     fs::create_dir_all(&dest_dir).unwrap();
 
-    let asset = "podman-remote-release-windows_amd64.zip";
     let url = format!(
         "https://github.com/containers/podman/releases/download/{PODMAN_VERSION}/{asset}"
     );
-    let zip = env::temp_dir().join(asset);
+    let archive = env::temp_dir().join(asset);
     let extract = env::temp_dir().join(format!("podman-{PODMAN_VERSION}"));
     let _ = fs::remove_dir_all(&extract);
-    fs::create_dir_all(&extract).unwrap();
 
-    let zip_arg = zip.to_string_lossy();
+    let archive_arg = archive.to_string_lossy();
     let extract_arg = extract.to_string_lossy();
-    println!("Downloading Podman {PODMAN_VERSION} for Windows...");
-    download_verified(&url, &zip, PODMAN_SHA256);
-    run(root_dir(), &windows_tar(), &["-xf", &zip_arg, "-C", &extract_arg]);
+    println!("Downloading Podman {PODMAN_VERSION} ({asset})...");
+    download_verified(&url, &archive, sha256);
+    if cfg!(windows) {
+        fs::create_dir_all(&extract).unwrap();
+        run(root_dir(), &windows_tar(), &["-xf", &archive_arg, "-C", &extract_arg]);
+    } else {
+        // Creates the output directory itself and fails if it already exists.
+        run(root_dir(), "pkgutil", &["--expand-full", &archive_arg, &extract_arg]);
+    }
 
     // The archive nests these three under varying subdirectories across releases (e.g.
     // `usr/bin/`); search recursively rather than hardcode a path.
@@ -397,7 +424,7 @@ pub(crate) fn fetch_podman() {
         install_file(&found, &dest_dir.join(name));
     }
     let _ = fs::remove_dir_all(&extract);
-    let _ = fs::remove_file(&zip);
+    let _ = fs::remove_file(&archive);
     record_staged_version("podman", PODMAN_VERSION);
     println!("Staged Podman: {}", dest_dir.display());
 }

@@ -9,7 +9,7 @@ use std::{
 
 use crate::binaries::{
     fetch_llama, fetch_mutagen, fetch_podman, mutagen_sidecar_name, record_staged_version_in,
-    staged_version, LLAMA_VERSION, MUTAGEN_VERSION, PODMAN_VERSION,
+    staged_version, BUNDLES_PODMAN, LLAMA_VERSION, MUTAGEN_VERSION, PODMAN_SENTINEL, PODMAN_VERSION,
 };
 use crate::exec::{run, try_run};
 use crate::paths::root_dir;
@@ -85,8 +85,7 @@ struct AssetGroup {
     fetch: fn(),
 }
 
-/// The groups this host stages, mirroring `fetch_bundled_binaries`: Mutagen everywhere, llama.cpp and
-/// Podman on Windows only (elsewhere the app uses the system `podman`, and no engine is bundled).
+/// The groups this host stages, mirroring `fetch_bundled_binaries`.
 fn asset_groups() -> Vec<AssetGroup> {
     let mut groups = vec![AssetGroup {
         key: "mutagen",
@@ -103,10 +102,12 @@ fn asset_groups() -> Vec<AssetGroup> {
             paths: vec!["llama".into()],
             fetch: fetch_llama,
         });
+    }
+    if BUNDLES_PODMAN {
         groups.push(AssetGroup {
             key: "podman",
             version: PODMAN_VERSION,
-            sentinel: "podman/podman.exe",
+            sentinel: PODMAN_SENTINEL,
             paths: vec!["podman".into()],
             fetch: fetch_podman,
         });

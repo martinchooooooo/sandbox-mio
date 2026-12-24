@@ -24,8 +24,8 @@ use types::{
     STEP_MACHINE_INIT, STEP_MACHINE_START, STEP_SOCKET_ACTIVATE, STEP_WSL_INSTALL,
 };
 
-/// Rootless Podman API socket inside the default machine (UID 1000). Must be activated manually
-/// via `podman system service` because the machine's user systemd session does not start on boot.
+/// Rootless Podman API socket inside a WSL machine (UID 1000). Must be activated manually via
+/// `podman system service` because that machine's user systemd session does not start on boot.
 const PODMAN_SOCKET: &str = "/run/user/1000/podman/podman.sock";
 
 /// `MIO_PODMAN_MACHINE` when set, else `DEFAULT_MACHINE_NAME`. Test-only — production never sets it.
@@ -37,14 +37,14 @@ pub fn default_machine_manager(runner: Arc<dyn ProcessRunner>) -> std::sync::Arc
     std::sync::Arc::new(PodmanMachineManager { runner })
 }
 
-/// Runs a host-mutating `wsl` call on the blocking pool, or no-ops under `MIO_MOCK_BACKEND=1` —
+/// Runs a host-mutating `wsl` call on the blocking pool, or no-ops off Windows and under `MIO_MOCK_BACKEND=1` —
 /// without this gate, e2e's light tier would run `wsl --unregister podman-machine-default` for
 /// real, deleting the dev's machine and its disk. Read-only probes (`wsl --status`) skip this gate.
 ///
-/// `None` means only "skipped, mock backend"; a panicked blocking task surfaces as `Some(Err(..))`
+/// `None` means only "skipped"; a panicked blocking task surfaces as `Some(Err(..))`
 /// so callers cannot mistake a failure for the skip.
 async fn run_host_wsl(args: &[&str]) -> Option<std::io::Result<Output>> {
-    if mio_domain::mock_backend_enabled() {
+    if !cfg!(windows) || mio_domain::mock_backend_enabled() {
         return None;
     }
     let owned: Vec<String> = args.iter().map(|a| a.to_string()).collect();
@@ -85,6 +85,10 @@ impl PodmanMachineManager {
 
 #[async_trait::async_trait]
 impl MachineManager for PodmanMachineManager {
+    fn uses_wsl(&self) -> bool {
+        cfg!(windows)
+    }
+
     async fn machine_is_running(&self) -> Result<bool, BackendError> {
         let out = self.podman(&["machine", "list", "--format", "json"]).await?;
         let stdout = check(out)?;
@@ -233,7 +237,8 @@ const WSL_REBOOT_MESSAGE: &str =
 
 /// The one Podman bring-up sequence behind the welcome flow's `prepare()` and the projects-page
 /// recovery commands (`src-tauri/src/commands/machine.rs`): WSL check and install, machine init,
-/// guarded start, socket activation, readiness poll.
+/// guarded start, socket activation, readiness poll. The WSL parts run only when
+/// [`MachineManager::uses_wsl`].
 ///
 /// Both start guards are load-bearing (`docs/features/techdebt-sweep/02_dev.md`, Resolved Decision
 /// 6): never `podman machine start` a running machine, and never `wsl --shutdown` while another
@@ -247,7 +252,9 @@ where
     F: FnMut(BringUpEvent) + Send,
 {
     if entry == BringUpEntry::Full {
-        wsl_step(machine, &mut on_event).await?;
+        if machine.uses_wsl() {
+            wsl_step(machine, &mut on_event).await?;
+        }
         init_step(machine, &mut on_event).await?;
     }
     start_step(machine, &mut on_event).await?;
@@ -306,7 +313,11 @@ async fn start_step<F: FnMut(BringUpEvent) + Send>(
         on_event(BringUpEvent::StepSkipped { id: STEP_MACHINE_START, reason: "already running" });
         return Ok(());
     }
-    if machine.run_machine_start().await.is_err() {
+    if let Err(e) = machine.run_machine_start().await {
+        // Without a WSL kernel to reset, a retry would only repeat the failure.
+        if !machine.uses_wsl() {
+            return Err(failed(STEP_MACHINE_START, e));
+        }
         if machine.check_other_machines_running().await {
             on_event(BringUpEvent::Note(BringUpNote::RetryingStart));
         } else {
@@ -324,7 +335,9 @@ async fn socket_step<F: FnMut(BringUpEvent) + Send>(
     on_event: &mut F,
 ) -> Result<(), BringUpFailure> {
     on_event(BringUpEvent::StepStart(STEP_SOCKET_ACTIVATE));
-    machine.activate_podman_socket().await.ok();
+    if machine.uses_wsl() {
+        machine.activate_podman_socket().await.ok();
+    }
     on_event(BringUpEvent::Note(BringUpNote::WaitingForSocket));
     machine.poll_ready(4).await.map_err(|e| failed(STEP_SOCKET_ACTIVATE, e))?;
     on_event(BringUpEvent::StepDone(STEP_SOCKET_ACTIVATE));
@@ -354,6 +367,7 @@ impl MachineReadinessProvider for PodmanMachineManager {
     fn setup_steps(&self) -> Vec<SetupStep> {
         [STEP_WSL_INSTALL, STEP_MACHINE_INIT, STEP_MACHINE_START, STEP_SOCKET_ACTIVATE]
             .into_iter()
+            .filter(|id| self.uses_wsl() || *id != STEP_WSL_INSTALL)
             .map(SetupStep::new)
             .collect()
     }
@@ -412,6 +426,7 @@ mod tests {
     /// `run_machine_start`, `true` meaning success.
     struct FakeMachine {
         calls: Mutex<Vec<&'static str>>,
+        uses_wsl: bool,
         wsl_ready: bool,
         install_needs_reboot: bool,
         exists: bool,
@@ -425,6 +440,7 @@ mod tests {
         fn new() -> Self {
             FakeMachine {
                 calls: Mutex::new(Vec::new()),
+                uses_wsl: true,
                 wsl_ready: true,
                 install_needs_reboot: false,
                 exists: true,
@@ -450,6 +466,9 @@ mod tests {
 
     #[async_trait::async_trait]
     impl MachineManager for FakeMachine {
+        fn uses_wsl(&self) -> bool {
+            self.uses_wsl
+        }
         async fn machine_is_running(&self) -> Result<bool, BackendError> {
             self.record("machine_is_running");
             Ok(self.running)
@@ -587,6 +606,30 @@ mod tests {
         assert_eq!(failure.step, STEP_WSL_INSTALL);
         assert!(matches!(failure.cause, BringUpCause::RebootRequired(_)));
         assert_eq!(machine.count("machine_exists"), 0);
+    }
+
+    #[tokio::test]
+    async fn without_wsl_full_entry_only_inits_starts_and_polls() {
+        let mut machine = FakeMachine::new();
+        machine.uses_wsl = false;
+        machine.exists = false;
+        let (result, _) = run(&machine, BringUpEntry::Full).await;
+        assert!(result.is_ok());
+        assert_eq!(
+            *machine.calls.lock().unwrap(),
+            ["machine_exists", "init_machine", "machine_is_running", "run_machine_start", "poll_ready"]
+        );
+    }
+
+    #[tokio::test]
+    async fn without_wsl_a_failed_start_is_reported_at_once() {
+        let mut machine = FakeMachine::new();
+        machine.uses_wsl = false;
+        machine.start_results = Mutex::new(VecDeque::from([false, true]));
+        let (result, _) = run(&machine, BringUpEntry::FromStart).await;
+        assert_eq!(result.unwrap_err().step, STEP_MACHINE_START);
+        assert_eq!(machine.count("run_machine_start"), 1);
+        assert_eq!(machine.count("run_wsl_shutdown"), 0);
     }
 
     #[tokio::test]

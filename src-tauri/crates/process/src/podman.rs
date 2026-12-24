@@ -1,8 +1,9 @@
-//! The `podman` seam: where the binary is and which connection it targets (the bundled client when
-//! the app was started with a resource directory, else whatever `podman` the `PATH` resolves), and
+//! The `podman` seam: which client runs (bundled on Windows; elsewhere an installed `podman`, else
+//! the bundled one, see [`init_podman_client`]) and which connection it targets, and
 //! [`SystemPodmanRunner`] with its per-call-shape timeouts, half-open breaker and shared
 //! `machine list` probe.
 
+use std::path::{Path, PathBuf};
 use std::process::Output;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock};
@@ -31,48 +32,97 @@ pub fn connection_name() -> String {
     std::env::var("PODMAN_CONNECTION").unwrap_or_else(|_| DEFAULT_MACHINE_NAME.to_string())
 }
 
-static PODMAN_RESOURCE_DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+/// The `podman` every call in this process runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PodmanClient {
+    pub exe: PathBuf,
+    /// Directory of the bundled helpers (`gvproxy`, `vfkit`). `None` for a system install, which must
+    /// find its own: pointing it at ours would mix helpers from two Podman releases.
+    pub helper_dir: Option<PathBuf>,
+}
 
-/// Record the bundled Podman resource directory for [`podman_command`] to use. Called exactly
-/// once, at startup, before any subsystem shells out to podman.
-pub fn set_podman_resource_dir(dir: std::path::PathBuf) {
-    let _ = PODMAN_RESOURCE_DIR.set(dir);
+/// File name of the Podman client on this platform.
+const PODMAN_EXE: &str = if cfg!(windows) { "podman.exe" } else { "podman" };
+
+/// Install locations searched after `PATH`: a macOS app opened from Finder inherits only
+/// `/usr/bin:/bin:/usr/sbin:/sbin`, which misses both the Podman installer and Homebrew.
+const SYSTEM_PODMAN_DIRS: [&str; 3] = ["/opt/podman/bin", "/opt/homebrew/bin", "/usr/local/bin"];
+
+static PODMAN_CLIENT: std::sync::OnceLock<PodmanClient> = std::sync::OnceLock::new();
+
+/// Pick the client for the life of the process. Called exactly once, at startup, before any subsystem
+/// shells out to podman. Windows always runs the bundled client; elsewhere an installed `podman` wins
+/// and `bundled_dir` is the fallback. `None` means neither exists, leaving a bare `podman` to fail.
+pub fn init_podman_client(bundled_dir: Option<PathBuf>) -> Option<&'static PodmanClient> {
+    let client = if cfg!(windows) {
+        bundled_dir.map(bundled_client)
+    } else {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        let dirs = std::env::split_paths(&path).chain(SYSTEM_PODMAN_DIRS.iter().map(PathBuf::from));
+        system_or_bundled(dirs, bundled_dir)
+    }?;
+    Some(PODMAN_CLIENT.get_or_init(|| client))
+}
+
+fn bundled_client(dir: PathBuf) -> PodmanClient {
+    PodmanClient { exe: dir.join(PODMAN_EXE), helper_dir: Some(dir) }
+}
+
+fn system_or_bundled(
+    system_dirs: impl Iterator<Item = PathBuf>,
+    bundled_dir: Option<PathBuf>,
+) -> Option<PodmanClient> {
+    // Relative `PATH` entries are skipped: the path is embedded in a `ProxyCommand` run from elsewhere.
+    system_dirs
+        .filter(|dir| dir.is_absolute())
+        .map(|dir| dir.join(PODMAN_EXE))
+        .find(|exe| is_executable(exe))
+        .map(|exe| PodmanClient { exe, helper_dir: None })
+        .or_else(|| bundled_dir.map(bundled_client).filter(|client| is_executable(&client.exe)))
+}
+
+#[cfg(unix)]
+fn is_executable(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    path.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+
+#[cfg(not(unix))]
+fn is_executable(path: &Path) -> bool {
+    path.is_file()
 }
 
 pub fn podman_command() -> Command {
-    match PODMAN_RESOURCE_DIR.get() {
-        Some(dir) => {
-            let mut cmd = detached_command(dir.join("podman.exe"));
-            cmd.env("CONTAINERS_HELPER_BINARY_DIR", dir);
-            cmd
-        }
-        None => detached_command("podman"),
+    let Some(client) = PODMAN_CLIENT.get() else {
+        return detached_command("podman");
+    };
+    let mut cmd = detached_command(&client.exe);
+    if let Some(dir) = &client.helper_dir {
+        cmd.env("CONTAINERS_HELPER_BINARY_DIR", dir);
     }
+    cmd
 }
 
 /// [`podman_command`]'s `std::process` twin, for callers that need a blocking `Child` rather than
 /// `tokio::process`'s async one ([`run_via_blocking_process`]) — same binary resolution, same
 /// `CONTAINERS_HELPER_BINARY_DIR`, same detachment.
 pub(crate) fn podman_command_std() -> std::process::Command {
-    match PODMAN_RESOURCE_DIR.get() {
-        Some(dir) => {
-            let mut cmd = detached_command_std(dir.join("podman.exe"));
-            cmd.env("CONTAINERS_HELPER_BINARY_DIR", dir);
-            cmd
-        }
-        None => detached_command_std("podman"),
+    let Some(client) = PODMAN_CLIENT.get() else {
+        return detached_command_std("podman");
+    };
+    let mut cmd = detached_command_std(&client.exe);
+    if let Some(dir) = &client.helper_dir {
+        cmd.env("CONTAINERS_HELPER_BINARY_DIR", dir);
     }
+    cmd
 }
 
-/// The literal argv token for the bundled `podman.exe`, for embedding in an OpenSSH `ProxyCommand`
+/// The literal argv token for the resolved `podman`, for embedding in an OpenSSH `ProxyCommand`
 /// string — [`podman_command`] returns a `tokio::process::Command`, which cannot be. Forward-slashed
 /// deliberately (`docs/features/podman-exec-transport/02_dev.md`, Resolved Decision 5).
 pub fn podman_literal_path() -> String {
-    match PODMAN_RESOURCE_DIR.get() {
-        Some(dir) => {
-            let path = dir.join("podman.exe").to_string_lossy().replace('\\', "/");
-            format!("\"{path}\"")
-        }
+    match PODMAN_CLIENT.get() {
+        Some(client) => format!("\"{}\"", client.exe.to_string_lossy().replace('\\', "/")),
         None => "podman".to_string(),
     }
 }
@@ -418,5 +468,57 @@ mod tests {
         assert_eq!(call_timeout(&plain), PODMAN_CALL_TIMEOUT);
         // Only an exec qualifies: a container literally named `mise` in a `start` is still tight.
         assert_eq!(call_timeout(&["start", "mise", "use"]), PODMAN_CALL_TIMEOUT);
+    }
+}
+
+#[cfg(test)]
+mod client_tests {
+    use super::*;
+
+    /// A fresh directory holding an executable `podman`, removed on drop.
+    struct PodmanDir(PathBuf);
+
+    impl PodmanDir {
+        fn new(label: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("mio-podman-{label}-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let exe = dir.join(PODMAN_EXE);
+            std::fs::write(&exe, "").unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+            }
+            PodmanDir(dir)
+        }
+    }
+
+    impl Drop for PodmanDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn installed_podman_wins_and_keeps_its_own_helpers() {
+        let (system, bundled) = (PodmanDir::new("sys-a"), PodmanDir::new("bun-a"));
+        let dirs = [system.0.join("missing"), system.0.clone()];
+        let client = system_or_bundled(dirs.into_iter(), Some(bundled.0.clone())).unwrap();
+        assert_eq!(client, PodmanClient { exe: system.0.join(PODMAN_EXE), helper_dir: None });
+    }
+
+    #[test]
+    fn bundled_podman_is_the_fallback_and_brings_its_helpers() {
+        let bundled = PodmanDir::new("bun-b");
+        let dirs = [bundled.0.join("missing"), PathBuf::from("relative")];
+        let client = system_or_bundled(dirs.into_iter(), Some(bundled.0.clone())).unwrap();
+        assert_eq!(client.exe, bundled.0.join(PODMAN_EXE));
+        assert_eq!(client.helper_dir, Some(bundled.0.clone()));
+    }
+
+    #[test]
+    fn an_unstaged_bundle_resolves_to_nothing() {
+        let missing = std::env::temp_dir().join("mio-podman-never-staged");
+        assert_eq!(system_or_bundled(std::iter::empty(), Some(missing)), None);
     }
 }

@@ -36,7 +36,7 @@ A sandbox runs on Podman, the only provider, behind a provider seam that keeps e
 
 | Capability | Podman |
 |---|---|
-| Runs as | Containers in a WSL-backed Podman machine, through a bundled Podman client |
+| Runs as | Containers in a Podman machine (WSL-backed on Windows). Windows runs the bundled Podman client; macOS prefers an installed one and falls back to the bundled one; Linux uses the installed one |
 | Base image | Built locally from the repository's Containerfile; never pulled |
 | Workspace | Host folder bind-mounted into the container |
 | Recreate, keeping the workspace | Not supported yet |
@@ -50,7 +50,7 @@ Add a provider identifier, a registry field and one arm in each registry lookup,
 
 ## Podman Machine Readiness
 
-- Machine lifecycle (WSL install, machine init and start, socket activation, readiness polling) always targets the default Podman machine, never the container connection, which may name a remote host no machine command can act on.
+- Machine lifecycle (machine init and start, readiness polling, and on Windows also WSL install and socket activation) always targets the default Podman machine, never the container connection, which may name a remote host no machine command can act on.
 - At startup a stopped machine or missing socket surfaces as a recoverable error; starting the machine runs as an activity.
 - Onboarding's stepped setup and the projects page's recovery run one guarded bring-up: it never starts a running machine and never shuts WSL down while another machine runs.
 

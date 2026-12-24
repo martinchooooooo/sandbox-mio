@@ -9,6 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::binaries::{BUNDLES_PODMAN, PODMAN_SENTINEL};
 use crate::exec::{run, spawn_background, try_run};
 use crate::paths::{binaries_dir, debug_dir, root_dir};
 
@@ -133,15 +134,14 @@ fn kill_stale_dev_processes() {
 /// under `tauri dev`, mirroring `stage_llama`. Skipped with a warning when not staged in the repo
 /// (see `src-tauri/binaries/podman/README.md`).
 fn stage_podman() {
-    // Podman is bundled on Windows only; elsewhere the app runs the system `podman`.
-    if !cfg!(windows) {
+    if !BUNDLES_PODMAN {
         return;
     }
     let src = binaries_dir().join("podman");
-    if !src.join("podman.exe").exists() {
+    if !binaries_dir().join(PODMAN_SENTINEL).exists() {
         println!(
-            "podman not staged at {}; Podman-backed sandboxes will fail at binary resolution. \
-             Stage it there per src-tauri/binaries/podman/README.md (or run `cargo xtask \
+            "podman not staged at {}; Podman-backed sandboxes will fail at binary resolution \
+             (on macOS, only when no Podman is installed). Stage it there per src-tauri/binaries/podman/README.md (or run `cargo xtask \
              dev --setup`).",
             src.display()
         );
