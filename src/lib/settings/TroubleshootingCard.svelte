@@ -38,8 +38,7 @@
                 await refreshSandboxState();
                 // Without the sandbox, the handoff creates it afresh instead of opening the old one.
                 if (sandboxesList().some((p) => p.name === FIRST_SANDBOX)) {
-                    const confirmForce = (message: string) => confirm(m.settings_debugging_restart_onboarding_force_confirm({ message }));
-                    if (!(await destroySandbox(FIRST_SANDBOX, { confirmForce }))) return;
+                    if (!(await destroySandbox(FIRST_SANDBOX))) return;
                     // The reload below resets webview state, but the sandbox's native panes live on the Rust side.
                     await closeSandbox(FIRST_SANDBOX);
                 }

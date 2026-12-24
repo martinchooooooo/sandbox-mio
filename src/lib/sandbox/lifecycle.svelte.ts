@@ -7,6 +7,7 @@ import {
 import { toast } from "svelte-sonner";
 import { m } from "$lib/paraglide/messages.js";
 import { parseError } from "$lib/errors";
+import { confirmDiscard } from "$lib/sandbox/discard.svelte";
 import { refreshSandboxState, sandboxesList } from "$lib/sandbox/state.svelte";
 import { tasks } from "$lib/activity/activity.svelte";
 import { openSandbox } from "$lib/workspace/navigation.svelte";
@@ -88,24 +89,20 @@ export function restartSandbox(name: string): Promise<boolean> {
 }
 
 /**
- * Destroys the sandbox. The backend guard refuses to discard unsynced remote work; `confirmForce`
- * is then asked with the guard's message and the destroy is retried with force only on true.
+ * Destroys the sandbox. The backend guard refuses to discard unsynced remote work; the user is then
+ * asked (`confirmDiscard`) and the destroy is retried with force only when they agree.
  * Resolves true only when the sandbox was actually destroyed: a declined confirmation resolves
  * false without an error or toast. The confirmation runs while the op is pending, because the
  * guard's refusal is only known from inside the invoke.
  */
-export async function destroySandbox(
-    name: string,
-    opts: { confirmForce: (message: string) => boolean },
-): Promise<boolean> {
+export async function destroySandbox(name: string): Promise<boolean> {
     let declined = false;
     const ok = await runLifecycle(name, "destroy", async () => {
         try {
             await destroySandboxCommand(name, false);
         } catch (e) {
-            const err = parseError(e);
-            if (err.kind !== "UnsyncedChanges") throw e;
-            if (!opts.confirmForce(err.message)) {
+            if (parseError(e).kind !== "UnsyncedChanges") throw e;
+            if (!(await confirmDiscard(name))) {
                 declined = true;
                 return;
             }

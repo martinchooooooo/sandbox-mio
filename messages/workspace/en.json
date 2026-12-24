@@ -95,6 +95,7 @@
   "terminal_connecting": "Connecting to the terminal…",
   "terminal_ended": "The terminal session ended.",
   "terminal_connect_failed": "Could not connect to the terminal.",
-  "workspace_destroy_unsynced": "sandbox \"{sandbox}\" has unsynced changes on {host}; confirm to destroy and discard them\n\nDestroy anyway and discard them?",
-  "workspace_destroy_anyway": "{message}\n\nDestroy anyway and discard them?"
+  "workspace_discard_title": "Discard unsynced changes?",
+  "workspace_discard_body": "{sandbox} has changes on its remote host that may not have reached this computer. Deleting it now loses them.",
+  "workspace_discard_confirm": "Delete and discard"
 }

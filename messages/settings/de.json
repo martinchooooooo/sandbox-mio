@@ -7,7 +7,6 @@
   "settings_llama_gpu_layers_placeholder": "automatisch",
   "settings_llama_ctx_size": "Kontextgröße (leer = 32.768)",
   "settings_llama_ctx_size_placeholder": "Standard",
-  "settings_debugging_restart_onboarding_force_confirm": "{message}\n\nTrotzdem zerstören und verwerfen?",
   "settings_intro": "Wähle, wie die App aussieht, wie Modelle laufen und was du tust, wenn etwas schiefgeht. Änderungen werden sofort gespeichert.",
   "settings_for_those_who_know": "Für Kenner",
   "settings_advanced": "Erweitert",

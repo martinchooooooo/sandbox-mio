@@ -95,6 +95,7 @@
   "terminal_connecting": "Verbindung zum Terminal wird hergestellt…",
   "terminal_ended": "Die Terminal-Sitzung wurde beendet.",
   "terminal_connect_failed": "Verbindung zum Terminal konnte nicht hergestellt werden.",
-  "workspace_destroy_unsynced": "Die Sandbox „{sandbox}“ hat nicht synchronisierte Änderungen auf {host}. Beim Löschen gehen sie verloren.\n\nTrotzdem löschen und verwerfen?",
-  "workspace_destroy_anyway": "{message}\n\nTrotzdem löschen und verwerfen?"
+  "workspace_discard_title": "Nicht synchronisierte Änderungen verwerfen?",
+  "workspace_discard_body": "{sandbox} hat Änderungen auf dem Remote-Host, die möglicherweise noch nicht auf diesem Computer angekommen sind. Wenn du die Sandbox jetzt löschst, gehen sie verloren.",
+  "workspace_discard_confirm": "Löschen und verwerfen"
 }

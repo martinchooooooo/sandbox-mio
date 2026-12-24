@@ -84,6 +84,17 @@ class SandboxViewPage {
     return $("[data-destroy-dialog] button[data-destroy-cancel]");
   }
 
+  /** The second question, asked only when a deployed sandbox has unsynced remote work. */
+  get discardDialog(): Element {
+    return $("[data-discard-dialog]");
+  }
+
+  async answerDiscard(discard: boolean): Promise<void> {
+    const button = await $(`[data-discard-dialog] button[data-discard-${discard ? "confirm" : "cancel"}]`);
+    await button.waitForClickable({ timeout: PANEL_RENDER });
+    await button.click();
+  }
+
   get restartItem(): Element {
     return $("[data-sandbox-restart]");
   }

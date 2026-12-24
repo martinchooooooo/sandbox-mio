@@ -95,6 +95,7 @@
   "terminal_connecting": "Conectando con la terminal…",
   "terminal_ended": "La sesión de terminal terminó.",
   "terminal_connect_failed": "No se pudo conectar con la terminal.",
-  "workspace_destroy_unsynced": "El sandbox \"{sandbox}\" tiene cambios sin sincronizar en {host}. Si lo destruyes, se perderán.\n\n¿Destruir de todos modos y descartarlos?",
-  "workspace_destroy_anyway": "{message}\n\n¿Destruir de todos modos y descartarlos?"
+  "workspace_discard_title": "¿Descartar los cambios sin sincronizar?",
+  "workspace_discard_body": "{sandbox} tiene cambios en su host remoto que quizá no hayan llegado a este equipo. Si lo eliminas ahora, se perderán.",
+  "workspace_discard_confirm": "Eliminar y descartar"
 }

@@ -7,7 +7,6 @@
   "settings_llama_gpu_layers_placeholder": "авто",
   "settings_llama_ctx_size": "Размер контекста (пусто = 32 768)",
   "settings_llama_ctx_size_placeholder": "по умолчанию",
-  "settings_debugging_restart_onboarding_force_confirm": "{message}\n\nВсё равно уничтожить и отбросить?",
   "settings_intro": "Выберите, как выглядит приложение, как запускаются модели и что делать, если что-то пошло не так. Изменения сохраняются сразу.",
   "settings_for_those_who_know": "Для знающих",
   "settings_advanced": "Расширенные",

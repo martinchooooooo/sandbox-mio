@@ -7,7 +7,6 @@
   "settings_llama_gpu_layers_placeholder": "auto",
   "settings_llama_ctx_size": "Context size (blank = 32,768)",
   "settings_llama_ctx_size_placeholder": "default",
-  "settings_debugging_restart_onboarding_force_confirm": "{message}\n\nDestroy anyway and discard them?",
   "settings_intro": "Choose how the app looks, how Models run, and fix things if they go wrong. Changes save as you make them.",
   "settings_for_those_who_know": "For those who know",
   "settings_advanced": "Advanced",

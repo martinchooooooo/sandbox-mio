@@ -50,14 +50,7 @@
 
     async function onDestroy() {
         confirmingDelete = false;
-        const host = deploymentFor(sandbox)?.host;
-        const confirmForce = (message: string) =>
-            confirm(
-                host
-                    ? m.workspace_destroy_unsynced({ sandbox, host })
-                    : m.workspace_destroy_anyway({ message }),
-            );
-        if (await destroySandbox(sandbox, { confirmForce })) {
+        if (await destroySandbox(sandbox)) {
             // A recreated sandbox with the same name must not inherit the destroyed one's state.
             forgetSection(sandbox);
             forgetProxyStatus(sandbox);

@@ -7,7 +7,6 @@
   "settings_llama_gpu_layers_placeholder": "automático",
   "settings_llama_ctx_size": "Tamaño de contexto (vacío = 32.768)",
   "settings_llama_ctx_size_placeholder": "predeterminado",
-  "settings_debugging_restart_onboarding_force_confirm": "{message}\n\n¿Destruir de todos modos y descartarlos?",
   "settings_intro": "Elige cómo se ve la aplicación, cómo se ejecutan los modelos y cómo arreglar las cosas si fallan. Los cambios se guardan a medida que los haces.",
   "settings_for_those_who_know": "Para quienes saben",
   "settings_advanced": "Avanzado",

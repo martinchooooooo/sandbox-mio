@@ -76,7 +76,7 @@ Every setting saves the moment it changes; the page has no Save button. After a 
 
 ## Implemented: Phase D: Paraglide
 
-- `messages/en.json`, `messages/de.json`, `messages/ru.json`: the settings copy is `settings_*` keys, identical key set in all three files (72 keys each). 18 superseded `settings_*` keys were removed. Eight existing keys kept their wording (`settings_title`, `settings_theme_label`, `settings_language_label`, the GPU-layer and context-size labels and placeholders, and `settings_debugging_restart_onboarding_force_confirm`). `settings_advanced` and `settings_save` stay because `AdvancedSection` and the credentials page use them. German uses "du", as the Models page does; Russian uses formal "вы".
+- `messages/en.json`, `messages/de.json`, `messages/ru.json`: the settings copy is `settings_*` keys, identical key set in all three files (72 keys each). 18 superseded `settings_*` keys were removed. Seven existing keys kept their wording (`settings_title`, `settings_theme_label`, `settings_language_label`, and the GPU-layer and context-size labels and placeholders). `settings_advanced` and `settings_save` stay because `AdvancedSection` and the credentials page use them. German uses "du", as the Models page does; Russian uses formal "вы".
 - `copy.ts` is deleted. Components call `m.settings_*()` at render time, so locale changes re-render. Visible English wording is unchanged from the pre-Paraglide page.
 - Language endonyms (English, Deutsch, Русский) are a plain map in `AppearanceCard.svelte`, not translated. "Microsoft Foundry Local" stays a literal in `EngineCard.svelte` as a product name.
 - `settings_usage_busy` is a plural match (`countPlural`); Russian uses the one/few/many/other forms.

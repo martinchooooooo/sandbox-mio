@@ -10,6 +10,7 @@
     import { ensureWorkspaceState, viewSandboxName } from "$lib/workspace/state.svelte";
     import AppSidebar from "$lib/workspace/AppSidebar.svelte";
     import SandboxView from "$lib/workspace/SandboxView.svelte";
+    import DiscardDialog from "$lib/sandbox/DiscardDialog.svelte";
     import TerminalLayer from "$lib/terminal/TerminalLayer.svelte";
     import { ensureNetworkState } from "$lib/network/state.svelte";
     import { ensureResources } from "$lib/sandbox/resources.svelte";
@@ -129,6 +130,7 @@
         {#if isNavigationPanel}
             <TerminalLayer />
         {/if}
+        <DiscardDialog />
     {:else}
         <div data-route-outlet class="@container min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
             {@render children?.()}
