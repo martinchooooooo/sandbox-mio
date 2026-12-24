@@ -78,8 +78,9 @@ builds a release bundle under `src-tauri/target/release/bundle/`, with the `devt
 feature dropped: an NSIS installer on Windows, `.app` and `.dmg` on macOS.
 
 On macOS llama.cpp is not bundled, so local models are unavailable, and the bundle is
-neither signed nor notarized. The app uses an installed Podman when it finds one and the
-bundled one otherwise.
+neither signed nor notarized. `Contents/MacOS/mutagen-agents.tar.gz` is a link into
+`Contents/Resources`, because Mutagen looks for its agents beside its own executable. The app
+uses an installed Podman when it finds one and the bundled one otherwise.
 
 ### Auto-updater setup (one-time, not done by this repo)
 

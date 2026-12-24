@@ -5,6 +5,11 @@
     "createUpdaterArtifacts": false,
     "resources": {
       "binaries/llama": null
+    },
+    "macOS": {
+      "files": {
+        "MacOS": "binaries/macos-links"
+      }
     }
   }
 }

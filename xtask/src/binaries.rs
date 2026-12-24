@@ -210,6 +210,19 @@ pub(crate) fn fetch_bundled_binaries() {
     if BUNDLES_PODMAN {
         fetch_podman();
     }
+    #[cfg(target_os = "macos")]
+    stage_macos_links();
+}
+
+/// Stages the link that `bundle.macOS.files` in `src-tauri/tauri.macos.conf.json` copies into
+/// `Contents/MacOS`, where Mutagen looks for its agent bundle. A link, because codesign treats
+/// every regular file in that directory as code; it dangles until it is inside the `.app`.
+#[cfg(target_os = "macos")]
+fn stage_macos_links() {
+    let dir = binaries_dir().join("macos-links");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    std::os::unix::fs::symlink("../Resources/mutagen-agents.tar.gz", dir.join("mutagen-agents.tar.gz")).unwrap();
 }
 
 /// The Mutagen release archive for the host this tool runs on, and how Tauri names its sidecar.
