@@ -65,7 +65,7 @@ jobs:
             # Also matches the updater signature (`.sig`), present only when a signing key is configured.
             installer: src-tauri/target/release/bundle/nsis/*-setup.exe*
           - name: macos-arm64
-            runner: macos-15
+            runner: macos-26
             installer: src-tauri/target/release/bundle/dmg/*.dmg
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
