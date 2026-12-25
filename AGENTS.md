@@ -60,6 +60,9 @@ stay agent/developer habit, codified here and in `e2e/AGENTS.md`'s decision rule
 light spec (`MIO_SPEC=sandbox-list-ui`) through `cargo xtask ci e2e-light`. All three workflows share the local actions in
 `.github/actions/` (`setup-build-env` for the toolchain and cache, `e2e-light` for the run and the failure diagnostics),
 so a tool version or a CI step changes in one place.
+`.github/workflows/release.yml` builds the frontend once on Linux when a `v*` tag is pushed, runs
+`cargo xtask package --prebuilt-frontend` on Windows and macOS, and publishes both
+installers to a GitHub Release (`README.md`, Releasing). It does not wait for the other workflows.
 
 A feature is typically developed in its own git worktree, driven almost entirely by
 `cargo xtask e2e light` — many worktrees can run the `light` tier concurrently, each isolated by a

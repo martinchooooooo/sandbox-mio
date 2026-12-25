@@ -1,50 +1,168 @@
 name: release
 
-# Triggered by pushing a `v*` tag (e.g. `v0.2.0`). Builds the signed NSIS installer + updater
-# artifacts and publishes them, plus `latest.json`, to a GitHub Release — the endpoint configured
-# in `src-tauri/tauri.conf.json` (`plugins.updater.endpoints`) points here.
+# Pushing a `v*` tag (e.g. `v0.5.0`) builds the Windows and macOS installers with `cargo xtask package` and
+# publishes them to a GitHub Release. Nothing is published unless both builds succeed; when a runner fails,
+# "Re-run failed jobs" resumes with the finished build's artifact.
+# A manual dispatch is a dry run: the installers are kept as workflow artifacts and no release is made.
 on:
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
-  release:
-    runs-on: windows-latest
+  frontend:
+    name: Check the version and build the frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      # Installer names and the updater take the version from tauri.conf.json, not from the tag.
+      - name: Compare versions
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(jq -r .version src-tauri/tauri.conf.json)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error title=Version mismatch::Tag $GITHUB_REF_NAME does not match version $version in src-tauri/tauri.conf.json. Bump the version (README.md, Releasing) and tag that commit."
+            exit 1
+          fi
 
-      - uses: actions/setup-node@v4
+      # The output is the same on every platform, so it is built once here and both installers embed it.
+      - uses: ./.github/actions/setup-build-env
         with:
-          node-version: 22
-          cache: pnpm
+          save-if: "false"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
 
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: swatinem/rust-cache@v2
+      - uses: actions/upload-artifact@v4
         with:
-          workspaces: |
-            src-tauri
-            xtask
+          name: frontend
+          path: build/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
 
-      # Stages the bundled Mutagen sidecar + llama.cpp engine + Podman binaries into
-      # src-tauri/binaries before the bundler runs (see xtask/src/main.rs, `dev --setup` arm).
-      - name: Stage bundled binaries
-        run: cargo xtask dev --setup
+  build:
+    name: Build (${{ matrix.name }})
+    needs: frontend
+    strategy:
+      # One platform failing must not cancel the other: its artifact is reused by a re-run.
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            runner: windows-latest
+            # Also matches the updater signature (`.sig`), present only when a signing key is configured.
+            installer: src-tauri/target/release/bundle/nsis/*-setup.exe*
+          - name: macos-arm64
+            runner: macos-26
+            installer: src-tauri/target/release/bundle/dmg/*.dmg
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Build and publish
-        uses: tauri-apps/tauri-action@v0
+      - uses: ./.github/actions/setup-build-env
+        with:
+          # A cache written by a tag run is visible to that tag only, so saving it helps no later run.
+          save-if: "false"
+
+      # Still needed with a prebuilt frontend: the Tauri CLI is an npm dependency.
+      - run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend
+          path: build
+
+      - name: cargo xtask package --prebuilt-frontend
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional: without them the installers carry no updater signature (README.md, Auto-updater setup).
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: cargo xtask package --prebuilt-frontend
+
+      - uses: actions/upload-artifact@v4
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "sandbox-mio ${{ github.ref_name }}"
-          releaseDraft: true
-          args: --no-default-features
+          name: installer-${{ matrix.name }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
+          # Installers are already compressed.
+          compression-level: 0
+          # A "Re-run failed jobs" replaces the artifact of the earlier attempt.
+          overwrite: true
+
+  publish:
+    name: Publish the GitHub Release
+    needs: build
+    # Not `ref_type == 'tag'`: a manual dispatch can target a tag too, and must stay a dry run.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: dist
+          merge-multiple: true
+
+      # The manifest behind `plugins.updater.endpoints` in src-tauri/tauri.conf.json. Windows only:
+      # src-tauri/tauri.macos.conf.json builds no updater artifacts.
+      - name: Write latest.json
+        run: |
+          shopt -s nullglob
+          signatures=(dist/*-setup.exe.sig)
+          if [ "${#signatures[@]}" -eq 0 ]; then
+            echo "::notice title=No updater manifest::TAURI_SIGNING_PRIVATE_KEY is not set, so installed apps will not be offered this release (README.md, Auto-updater setup)."
+            exit 0
+          fi
+          installer="$(basename "${signatures[0]}" .sig)"
+          jq -n \
+            --arg version "${TAG#v}" \
+            --arg pub_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg url "$GITHUB_SERVER_URL/$GH_REPO/releases/download/$TAG/$installer" \
+            --rawfile signature "${signatures[0]}" \
+            '{$version, $pub_date, platforms: {"windows-x86_64": {$url, $signature}}}' > dist/latest.json
+          rm "${signatures[@]}"
+
+      - name: Create the release
+        run: |
+          flags=()
+          # A version with a suffix, such as `v0.6.0-rc.1`, must not become the "latest" release.
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+
+          # The release exists already when its notes were written on GitHub first, or on a re-run.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            # Uploading leaves a draft unpublished. Drafts come from notes saved in advance, an interrupted
+            # run, or deleting and re-pushing the tag of a published release.
+            is_draft="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+            if [ "$is_draft" = "true" ]; then
+              gh release edit "$TAG" --draft=false "${flags[@]}"
+            fi
+            exit 0
+          fi
+          cat > notes.md <<'NOTES'
+          ## Install
+
+          - **Windows (x64):** run the `-setup.exe`. If SmartScreen appears, choose **More info**, then **Run anyway**.
+          - **macOS (Apple Silicon):** open the `.dmg` and drag the app to Applications. The app is not notarized, so macOS blocks the first launch: allow it with **Open Anyway** under System Settings > Privacy & Security.
+          NOTES
+          gh release create "$TAG" dist/* --verify-tag --title "sandbox-mio $TAG" \
+            --notes-file notes.md --generate-notes "${flags[@]}"
