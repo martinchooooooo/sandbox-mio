@@ -78,16 +78,37 @@ builds a release bundle under `src-tauri/target/release/bundle/`, with the `devt
 feature dropped: an NSIS installer on Windows, `.app` and `.dmg` on macOS.
 
 On macOS llama.cpp is not bundled, so local models are unavailable, and the bundle is
-neither signed nor notarized. `Contents/MacOS/mutagen-agents.tar.gz` is a link into
+signed ad hoc, not notarized. `Contents/MacOS/mutagen-agents.tar.gz` is a link into
 `Contents/Resources`, because Mutagen looks for its agents beside its own executable. The app
 uses an installed Podman when it finds one and the bundled one otherwise.
 
-### Auto-updater setup (one-time, not done by this repo)
+### Releasing
 
-The app checks `plugins.updater.endpoints` (`src-tauri/tauri.conf.json`) on
-launch and, via `.github/workflows/release.yml`, publishes releases to this
-repo's GitHub Releases as `latest.json` + signed installer/updater artifacts.
-Before the first tagged release:
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the Windows (x64) and macOS
+(Apple Silicon) installers and publishes them to a GitHub Release once both builds succeed. The frontend is
+built once, on Linux, and both builds embed it (`cargo xtask package --prebuilt-frontend`).
+
+1. Bump the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, run
+   `cargo check` in `src-tauri/` to update `Cargo.lock`, and commit.
+2. Tag that commit with the same version and push the tag:
+   `git tag v0.6.0 && git push origin v0.6.0`
+
+The workflow fails straight away when the tag and the version in `src-tauri/tauri.conf.json` differ. A
+version with a suffix, such as `v0.6.0-rc.1`, is published as a pre-release. When a runner fails, use "Re-run
+failed jobs" on the run. Dispatching the workflow by hand is a dry run: it keeps the installers as
+workflow artifacts and publishes nothing.
+
+The Windows installer has no Authenticode signature, so SmartScreen warns about it. The macOS app is
+signed ad hoc and not notarized, so the first launch must be allowed under System Settings > Privacy &
+Security. Removing that step needs an Apple Developer certificate: replace `signingIdentity` in
+`src-tauri/tauri.macos.conf.json` and give the build Tauri's `APPLE_*` variables.
+
+### Auto-updater setup (one-time, not done yet)
+
+The app checks `plugins.updater.endpoints` (`src-tauri/tauri.conf.json`) on launch. Releases work without
+this setup, but installed apps are not offered them. With a signing key configured, the release
+workflow also publishes `latest.json`, the manifest the updater reads. Windows only: the macOS build
+produces no updater artifacts.
 
 1. Generate a signing keypair: `pnpm tauri signer generate -w ~/.tauri/sandbox-mio.key`
    (keep the private key + password out of the repo).
@@ -96,8 +117,9 @@ Before the first tagged release:
    **public** key.
 3. Add `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` as
    GitHub Actions repo secrets (Settings → Secrets and variables → Actions).
-4. Push a `v*` tag to trigger `.github/workflows/release.yml`; it publishes a
-   **draft** release — review and publish it manually.
+
+An app can only update itself if it was built with the public key in place, so anyone who installed an
+earlier release has to install the next one by hand.
 
 ## UI
 
