@@ -63,7 +63,7 @@ export async function hideActivePane(): Promise<void> {
 
 /**
  * Polled rather than awaited in the page: the first open installs Paseo, which can take over a minute,
- * and WebdriverIO fails any single script call after 60 seconds.
+ * and a single script call fails after 60 seconds (`timeouts` in `e2e/wdio.conf.ts`).
  */
 export async function openAgentWeb(name: string, workspacePath: string): Promise<void> {
   await browser.execute(
