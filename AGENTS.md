@@ -52,17 +52,16 @@ not per change — `standard` proves real behaviour and remains the source of re
 - `cargo xtask e2e` (`standard`) — at merge, or daily if merges are infrequent.
 - `cargo xtask e2e heavy` — weekly, or before a release.
 
-`.github/workflows/ci.yml` runs `cargo xtask ci checks` (docs check, `pnpm check`, the paseo-plugins typecheck,
-`cargo check` and `cargo test`) when a tag is pushed or the workflow is dispatched by hand (never on branch pushes or pull requests, to save runner minutes), and `cargo xtask ci e2e-light`
-(the `light` tier) in a second job (advisory until backlog T7's launch flake is fixed). `standard`/`heavy`
-stay agent/developer habit, codified here and in `e2e/AGENTS.md`'s decision rules: hosted runners have no Podman machine.
-`.github/workflows/ci-linux.yml` and `.github/workflows/ci-macos.yml` build the app on Ubuntu and macOS and run one
-light spec (`MIO_SPEC=sandbox-list-ui`) through `cargo xtask ci e2e-light`. All three workflows share the local actions in
-`.github/actions/` (`setup-build-env` for the toolchain and cache, `e2e-light` for the run and the failure diagnostics),
-so a tool version or a CI step changes in one place.
+`.github/workflows/ci.yml` runs on every push to `main`, or by hand on any branch; pull requests and tags do not run it.
+One job runs `cargo xtask ci checks` (docs check, `pnpm check`, the paseo-plugins typecheck, `cargo check` and
+`cargo test`) on Windows. A second runs `cargo xtask ci e2e-light` on Windows, Linux and macOS: the whole `light` tier on
+Windows (advisory until backlog T7's launch flake is fixed), one spec (`MIO_SPEC=sandbox-list-ui`) on Linux and macOS.
+`standard`/`heavy` stay agent/developer habit, codified here and in `e2e/AGENTS.md`'s decision rules: hosted runners have no Podman machine.
+The jobs share the local actions in `.github/actions/` (`setup-build-env` for the toolchain and cache, `e2e-light` for the
+run and the failure diagnostics), so a tool version or a CI step changes in one place.
 `.github/workflows/release.yml` builds the frontend once on Linux when a `v*` tag is pushed, runs
 `cargo xtask package --prebuilt-frontend` on Windows and macOS, and publishes both
-installers to a GitHub Release (`README.md`, Releasing). It does not wait for the other workflows.
+installers to a GitHub Release (`README.md`, Releasing). It runs no tests, so tag a commit whose `ci` run on `main` passed.
 
 A feature is typically developed in its own git worktree, driven almost entirely by
 `cargo xtask e2e light` — many worktrees can run the `light` tier concurrently, each isolated by a

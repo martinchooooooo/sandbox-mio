@@ -65,7 +65,7 @@ This document is an interim task list, compiled on 2026-11-23 at commit `2e0e665
 ### T6. No CI runs the verification commands
 
 - [ ] Resolved
-- **Status:** `.github/workflows/ci.yml` is in place and runs only on a pushed tag or a manual dispatch, a deliberate narrowing of "on push and pull request" below to save runner minutes. The `checks` job has passed on a hosted runner, and the `e2e-light` job has passed a single spec there; tick this task after the first full light run reports its outcome.
+- **Status:** `.github/workflows/ci.yml` is in place and runs on each push to `main` or a manual dispatch, a deliberate narrowing of "on push and pull request" below. On the `v0.5.0` tag the `checks` job and a full Windows light run (28 of 28 specs) both passed on hosted runners, so this task can be ticked once that narrowing is accepted.
 - **Problem:** `.github/workflows/` holds only `release.yml`; nothing runs `pnpm check`, `cargo test`, `cargo xtask docs` or the `light` e2e tier on push.
 - **Source:** "CI pipeline for the tier cadence" in `docs/features/scriptable-mock-backend/04_improvements.md`; the interim `windows-latest` option in "Headless light tier for CI" in `docs/features/parallel-worktree-e2e/04_improvements.md`.
 - **Done when:** a workflow on `windows-latest` runs `pnpm check`, `pnpm --filter paseo-plugins typecheck`, `cargo check`, `cargo test` and `cargo xtask docs` on push and pull request; a second job runs `cargo xtask e2e light`. If the light job cannot pass on a hosted runner, record why in the parallel-worktree-e2e document and keep the first job. Update "Tier cadence" in the root `AGENTS.md`, which states no CI exists.

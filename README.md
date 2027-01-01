@@ -54,6 +54,7 @@ cargo xtask ci [checks|e2e-light|diagnostics]
 ```
 
 Runs locally what `.github/workflows/ci.yml` runs; with no argument it runs `checks`, then `e2e-light`.
+The workflow runs on every push to `main`, with the light tier on Windows, Linux and macOS.
 
 ## Documentation checks
 

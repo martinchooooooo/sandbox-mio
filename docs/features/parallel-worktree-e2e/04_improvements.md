@@ -102,8 +102,8 @@ workflow's minimum scope.
   diagnose `about:blank` launches (backlog T7).
 - **`standard` on a self-hosted runner.** The AGENTS.md cadence ("at merge, or daily") needs a
   self-hosted Windows runner with a Podman machine; hosted runners cannot run `standard`.
-- **Cost controls.** The workflow runs only on a pushed tag or a manual dispatch. If runs become more
-  frequent again, add `needs: checks` to `e2e-light` so a red `checks` job skips the light tier.
+- **Cost controls.** The workflow runs on each push to `main` or a manual dispatch. If runs become too
+  frequent, add `needs: checks` to `e2e-light` so a red `checks` job skips the light tier.
 
 ## Concurrent `standard` and `heavy` tier runs
 
