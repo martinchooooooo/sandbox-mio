@@ -27,6 +27,8 @@ async function setOnboarded(value: boolean): Promise<void> {
 async function openStory(): Promise<void> {
   const start = await $("[data-welcome-get-started]");
   await start.waitForClickable({ timeout: COMMAND });
+  await $("[data-mio-hero]").waitForDisplayed({ timeout: UI_SETTLE });
+  await shot("00-hero");
   await start.click();
   // Decline the model: confirming would download and serve a real one, which the mock backend cannot fake.
   const decline = await $("[data-welcome-decline]");
