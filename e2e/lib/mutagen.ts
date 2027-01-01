@@ -8,10 +8,10 @@ import { APP_DATA_ROOT } from "./run-identity.js";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
-// Must match the app's sidecar mutagen, so the CLI and the app share one daemon.
-const MUTAGEN_VERSION = "v0.18.1";
+// A copy of the app's own sidecar, so the CLI and the app share one daemon version.
 const TOOLS_DIR = path.resolve(__dirname, "../../tools");
 const MUTAGEN_BIN = path.join(TOOLS_DIR, "mutagen.exe");
+const STAGED_DIR = path.resolve(__dirname, "../../src-tauri/binaries");
 
 /** Windows-only: the suite targets a Windows laptop driving Podman machines. */
 export function ensureMutagen(): string {
@@ -19,25 +19,17 @@ export function ensureMutagen(): string {
     return MUTAGEN_BIN;
   }
   if (process.platform !== "win32") {
-    throw new Error("ensureMutagen only downloads the Windows build; install mutagen manually on this platform");
+    throw new Error("ensureMutagen only stages the Windows build; install mutagen manually on this platform");
+  }
+  const arch = process.arch === "arm64" ? "aarch64" : "x86_64";
+  const sidecar = path.join(STAGED_DIR, `mutagen-${arch}-pc-windows-msvc.exe`);
+  if (!fs.existsSync(sidecar)) {
+    throw new Error(`${sidecar} is not staged; run \`cargo xtask dev --setup-worktree\``);
   }
   fs.mkdirSync(TOOLS_DIR, { recursive: true });
-  const asset = `mutagen_windows_amd64_${MUTAGEN_VERSION}.zip`;
-  const url = `https://github.com/mutagen-io/mutagen/releases/download/${MUTAGEN_VERSION}/${asset}`;
-  console.log(`Downloading Mutagen ${MUTAGEN_VERSION}...`);
-  const ps = spawnSync(
-    "powershell",
-    [
-      "-NoProfile", "-Command",
-      `$ProgressPreference='SilentlyContinue'; $z="$env:TEMP\\${asset}"; ` +
-      `Invoke-WebRequest -Uri "${url}" -OutFile $z; ` +
-      `Expand-Archive -Path $z -DestinationPath "${TOOLS_DIR}" -Force`,
-    ],
-    { stdio: "inherit", shell: false }
-  );
-  if (ps.status !== 0 || !fs.existsSync(MUTAGEN_BIN)) {
-    throw new Error("failed to download Mutagen");
-  }
+  // A daemon started from here looks for the agent bundle beside its own executable.
+  fs.copyFileSync(path.join(STAGED_DIR, "mutagen-agents.tar.gz"), path.join(TOOLS_DIR, "mutagen-agents.tar.gz"));
+  fs.copyFileSync(sidecar, MUTAGEN_BIN);
   return MUTAGEN_BIN;
 }
 
@@ -111,7 +103,7 @@ const APP_MUTAGEN_DIR = path.join(APP_DATA_ROOT, "mutagen");
 
 /** Combined stdout+stderr of `mutagen forward list`, or empty when the session does not exist. */
 export function forwardList(name: string): string {
-  const out = spawnSync(MUTAGEN_BIN, ["forward", "list", name], {
+  const out = spawnSync(ensureMutagen(), ["forward", "list", name], {
     encoding: "utf8",
     shell: false,
     env: { ...process.env, MUTAGEN_DATA_DIRECTORY: APP_MUTAGEN_DIR },
