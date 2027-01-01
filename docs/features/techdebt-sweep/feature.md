@@ -12,4 +12,4 @@ Resolve the open tech debt found by the 2026-11-07 audit: msb build locks, dupli
 
 ## Status note
 
-Implemented: Phases A–K. The `standard` tier verified every Phase K spec on 2026-11-10. Deferred work, including an intermittent e2e app launch that never loads the UI (pre-existing), is in `04_improvements.md`. The optional `heavy` `local-llm` run was not done.
+Implemented: Phases A–K. The `standard` tier verified every Phase K spec on 2026-11-10. Deferred work is in `04_improvements.md`. The optional `heavy` `local-llm` run was not done.

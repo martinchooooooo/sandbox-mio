@@ -18,8 +18,3 @@ The panels moved into the dashboard sections keep their own small muted labels (
 ## Drop the provider gate inside RemoteManager
 
 `src/routes/projects/RemoteManager.svelte` still checks `capabilitiesFor(provider)?.remoteTargets` itself, although `DASHBOARD_SECTIONS` in `src/lib/workspace/sections.ts` now hides the whole Remote section for a provider that cannot deploy. The inner check is redundant but harmless; removing it leaves one place that owns the gate. Deferred to keep the panel unchanged in this feature.
-
-## Light spec `activity-center-ui` fails on a clean checkout
-
-`e2e/test/specs/light/activity-center-ui.spec.ts` fails all six tests when run alone against the commit before this feature (the app window stays at `about:blank`, so the bell toggle never renders). Observed on 2026-11-08 with the feature's changes stashed, so it is not caused by the dashboard redesign. Deferred because it is a harness or startup problem unrelated to this feature.
-
