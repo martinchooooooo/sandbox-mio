@@ -16,6 +16,35 @@ pub struct ExecuteScriptRequest {
     pub args: Vec<Value>,
 }
 
+/// Adds every element reference in a script's result to the session, so later commands accept it.
+async fn register_elements<R: Runtime + 'static>(
+    state: &AppState<R>,
+    session_id: &str,
+    result: &Value,
+) {
+    let ids = element_ids(result);
+    if ids.is_empty() {
+        return;
+    }
+    if let Some(session) = state.sessions.write().await.get_mut(session_id) {
+        for id in ids {
+            session.elements.register(id);
+        }
+    }
+}
+
+fn element_ids(value: &Value) -> Vec<&str> {
+    match value {
+        Value::Array(items) => items.iter().flat_map(element_ids).collect(),
+        Value::Object(map) => map
+            .get("element-6066-11e4-a52e-4f735466cecf")
+            .and_then(Value::as_str)
+            .into_iter()
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
 /// POST `/session/{session_id}/execute/sync` - Execute synchronous script
 pub async fn execute_sync<R: Runtime + 'static>(
     State(state): State<Arc<AppState<R>>>,
@@ -33,6 +62,7 @@ pub async fn execute_sync<R: Runtime + 'static>(
     let result = executor
         .execute_script(&request.script, &request.args)
         .await?;
+    register_elements(&state, &session_id, &result).await;
     Ok(WebDriverResponse::success(result))
 }
 
@@ -54,5 +84,6 @@ pub async fn execute_async<R: Runtime + 'static>(
     let result = executor
         .execute_async_script(&request.script, &request.args, timeout_ms)
         .await?;
+    register_elements(&state, &session_id, &result).await;
     Ok(WebDriverResponse::success(result))
 }

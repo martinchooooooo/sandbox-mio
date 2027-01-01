@@ -20,7 +20,17 @@ their whole window. The app builds a bare `Window` and hosts its UI in child web
 - `src/platform/macos.rs`: `execute/sync` and `execute/async` run through `callAsyncJavaScript`, which waits
   for a returned promise as WebDriver requires. Upstream's `evaluateJavaScript` fails every such script with
   `JavaScript execution returned a result of an unsupported type`.
+- `src/platform/macos.rs`, `src/server/handlers/script.rs`: a script may return elements. They become element
+  references registered with the session, as WebdriverIO's `parentElement()` needs.
+- `src/platform/macos.rs`, `src/server/response.rs`: a failed script reports its own exception text, and a stale
+  element gets the `stale element reference` code, on which WebdriverIO looks the element up again. Upstream
+  reports both as `A JavaScript exception occurred`.
+- `src/platform/macos.rs`: `refresh` returns once the new page has loaded, and `element/click` focuses the field
+  it lands in, as a real press does.
+- `src/server/handlers/actions.rs`, `src/platform/macos.rs`: a pointer move honours its `origin` and reaches the
+  webview as a native mouse event, so `:hover` applies. Upstream moves to the viewport's top-left corner and
+  dispatches a scripted `mousemove`.
 - `Cargo.toml`: enables tauri's `unstable` feature, which gates `Manager::webviews`, and the
-  `WKContentWorld` binding.
+  `WKContentWorld` and AppKit event bindings.
 
 Drop this directory and the `[patch]` entry once upstream drives child webviews.

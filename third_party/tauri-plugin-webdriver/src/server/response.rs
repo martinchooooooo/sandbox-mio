@@ -70,6 +70,26 @@ impl WebDriverErrorResponse {
         )
     }
 
+    pub fn stale_element_reference() -> Self {
+        Self::new(
+            StatusCode::NOT_FOUND,
+            "stale element reference",
+            "stale element reference: element is not attached to the page document",
+        )
+    }
+
+    pub fn move_target_out_of_bounds() -> Self {
+        Self::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "move target out of bounds",
+            "The pointer's target is outside the viewport",
+        )
+    }
+
+    pub fn timeout(message: &str) -> Self {
+        Self::new(StatusCode::INTERNAL_SERVER_ERROR, "timeout", message)
+    }
+
     pub fn no_such_window() -> Self {
         Self::new(
             StatusCode::NOT_FOUND,

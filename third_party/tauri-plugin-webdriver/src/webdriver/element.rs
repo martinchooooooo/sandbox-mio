@@ -40,6 +40,15 @@ impl ElementStore {
         elem_ref
     }
 
+    /// Makes an id that a script already bound to `window.__wd_el_<id>` usable by element commands.
+    pub fn register(&mut self, id: &str) {
+        let elem_ref = ElementRef {
+            id: id.to_string(),
+            js_ref: format!("__wd_el_{id}"),
+        };
+        self.elements.insert(id.to_string(), elem_ref);
+    }
+
     /// Get element by `WebDriver` ID
     pub fn get(&self, id: &str) -> Option<&ElementRef> {
         self.elements.get(id)

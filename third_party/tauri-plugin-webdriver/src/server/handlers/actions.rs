@@ -3,9 +3,10 @@ use std::sync::Arc;
 use axum::extract::{Path, State};
 use axum::Json;
 use serde::Deserialize;
+use serde_json::Value;
 use tauri::Runtime;
 
-use crate::platform::PointerEventType;
+use crate::platform::{PlatformExecutor, PointerEventType};
 use crate::server::response::{WebDriverErrorResponse, WebDriverResponse, WebDriverResult};
 use crate::server::AppState;
 
@@ -66,6 +67,9 @@ pub enum PointerAction {
         x: i32,
         y: i32,
         duration: Option<u64>,
+        /// "viewport" (the default), "pointer", or an element reference whose centre `x`/`y` are relative to.
+        #[serde(default)]
+        origin: Value,
     },
     #[serde(rename = "pause")]
     Pause { duration: Option<u64> },
@@ -100,6 +104,30 @@ pub enum PauseAction {
 struct PointerState {
     x: i32,
     y: i32,
+}
+
+/// The viewport point a pointer move's offsets start from.
+async fn pointer_origin(
+    executor: &dyn PlatformExecutor,
+    origin: &Value,
+    pointer: &PointerState,
+) -> Result<(i32, i32), WebDriverErrorResponse> {
+    if origin.is_object() {
+        let centre = executor
+            .execute_script(
+                "var r = arguments[0].getBoundingClientRect(); \
+                 var x = Math.floor(r.x + r.width / 2), y = Math.floor(r.y + r.height / 2); \
+                 return x >= 0 && y >= 0 && x < innerWidth && y < innerHeight ? [x, y] : null;",
+                &[origin.clone()],
+            )
+            .await?;
+        return serde_json::from_value(centre)
+            .map_err(|_| WebDriverErrorResponse::move_target_out_of_bounds());
+    }
+    Ok(match origin.as_str() {
+        Some("pointer") => (pointer.x, pointer.y),
+        _ => (0, 0),
+    })
 }
 
 /// POST `/session/{session_id}/actions` - Perform actions
@@ -161,9 +189,16 @@ pub async fn perform<R: Runtime + 'static>(
                                 )
                                 .await?;
                         }
-                        PointerAction::PointerMove { x, y, duration } => {
-                            pointer_state.x = *x;
-                            pointer_state.y = *y;
+                        PointerAction::PointerMove {
+                            x,
+                            y,
+                            duration,
+                            origin,
+                        } => {
+                            let (origin_x, origin_y) =
+                                pointer_origin(&*executor, origin, &pointer_state).await?;
+                            pointer_state.x = origin_x + *x;
+                            pointer_state.y = origin_y + *y;
                             if let Some(ms) = duration {
                                 if *ms > 0 {
                                     tokio::time::sleep(std::time::Duration::from_millis(*ms)).await;

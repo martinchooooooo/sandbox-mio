@@ -6,8 +6,10 @@ use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine as _;
 use block2::RcBlock;
 use objc2::runtime::AnyObject;
-use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSImage};
-use objc2_foundation::{NSData, NSDictionary, NSError, NSString};
+use objc2_app_kit::{
+    NSBitmapImageFileType, NSBitmapImageRep, NSEvent, NSEventModifierFlags, NSEventType, NSImage,
+};
+use objc2_foundation::{NSData, NSDictionary, NSError, NSPoint, NSProcessInfo, NSString};
 use objc2_web_kit::{WKContentWorld, WKSnapshotConfiguration, WKWebView};
 use serde_json::Value;
 use tauri::{Runtime, Webview};
@@ -17,6 +19,27 @@ use crate::platform::{
     Cookie, ElementRect, FrameId, PlatformExecutor, PointerEventType, PrintOptions, WindowRect,
 };
 use crate::server::response::WebDriverErrorResponse;
+
+/// How long a reload may take before `refresh` fails.
+const PAGE_LOAD_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// Turns each element a script returns into a WebDriver reference, stored under the same global name
+/// `ElementStore` derives from the id. `handlers/script.rs` registers the ids with the session.
+const SERIALIZE_RESULT_JS: &str = r"function serializeResult(value) {
+    if (value instanceof Element) {
+        var id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function(b) {
+            return b.toString(16).padStart(2, '0');
+        }).join('');
+        window['__wd_el_' + id] = value;
+        var reference = {};
+        reference[ELEMENT_KEY] = id;
+        return reference;
+    }
+    if (Array.isArray(value) || value instanceof NodeList || value instanceof HTMLCollection) {
+        return Array.from(value, serializeResult);
+    }
+    return value;
+}";
 
 /// macOS `WebView` executor using `WKWebView` native APIs
 #[derive(Clone)]
@@ -42,7 +65,7 @@ impl<R: Runtime> MacOSExecutor<R> {
             let tx = std::sync::Mutex::new(Some(tx));
             let block = RcBlock::new(move |result: *mut AnyObject, error: *mut NSError| {
                 let response = if let Some(error) = error.as_ref() {
-                    Err(error.localizedDescription().to_string())
+                    Err(error_message(error))
                 } else {
                     Ok(result.as_ref().map_or(Value::Null, |obj| ns_object_to_json(obj)))
                 };
@@ -67,7 +90,7 @@ impl<R: Runtime> MacOSExecutor<R> {
 
         match tokio::time::timeout(std::time::Duration::from_secs(30), rx).await {
             Ok(Ok(Ok(value))) => Ok(value),
-            Ok(Ok(Err(error))) => Err(WebDriverErrorResponse::javascript_error(&error)),
+            Ok(Ok(Err(error))) => Err(script_error(&error)),
             Ok(Err(_)) => Err(WebDriverErrorResponse::javascript_error("Channel closed")),
             Err(_) => Err(WebDriverErrorResponse::javascript_error("Script timeout")),
         }
@@ -91,9 +114,7 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
             let tx = Arc::new(std::sync::Mutex::new(Some(tx)));
             let block = RcBlock::new(move |result: *mut AnyObject, error: *mut NSError| {
                 let response = if !error.is_null() {
-                    let error_ref = &*error;
-                    let description = error_ref.localizedDescription();
-                    Err(description.to_string())
+                    Err(error_message(&*error))
                 } else if result.is_null() {
                     Ok(Value::Null)
                 } else {
@@ -120,7 +141,7 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
                 "success": true,
                 "value": value
             })),
-            Ok(Ok(Err(error))) => Err(WebDriverErrorResponse::javascript_error(&error)),
+            Ok(Ok(Err(error))) => Err(script_error(&error)),
             Ok(Err(_)) => Err(WebDriverErrorResponse::javascript_error("Channel closed")),
             Err(_) => Err(WebDriverErrorResponse::javascript_error("Script timeout")),
         }
@@ -160,8 +181,21 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
     }
 
     async fn refresh(&self) -> Result<(), WebDriverErrorResponse> {
-        self.evaluate_js("window.location.reload(); null;").await?;
-        Ok(())
+        self.evaluate_js("window.__wd_reloading = true; window.location.reload(); null;")
+            .await?;
+        // The marker is gone once the new page has replaced this one; `reload()` itself returns at once.
+        let deadline = tokio::time::Instant::now() + PAGE_LOAD_TIMEOUT;
+        while tokio::time::Instant::now() < deadline {
+            let loaded = self
+                .evaluate_js("!window.__wd_reloading && document.readyState === 'complete'")
+                .await;
+            // An evaluation the navigation interrupts fails; the next poll answers.
+            if loaded.is_ok_and(|result| extract_bool_value(&result).unwrap_or(false)) {
+                return Ok(());
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        Err(WebDriverErrorResponse::timeout("the page did not finish reloading"))
     }
 
     // =========================================================================
@@ -471,6 +505,9 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
                     throw new Error('stale element reference');
                 }}
                 el.scrollIntoView({{ block: 'center', inline: 'center' }});
+                // `click()` skips the focus a real press gives. WebKit focuses fields, not plain buttons.
+                var focusable = el.closest('input, textarea, select, [contenteditable], [tabindex]');
+                if (focusable) focusable.focus({{ preventScroll: true }});
                 el.click();
                 return true;
             }})()"
@@ -712,7 +749,7 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
                     if (typeof arg === 'object') {{
                         if (arg[ELEMENT_KEY]) {{
                             var el = window['__wd_el_' + arg[ELEMENT_KEY].replace(/-/g, '')];
-                            if (!el) throw new Error('stale element reference');
+                            if (!el || !el.isConnected) throw new Error('stale element reference');
                             return el;
                         }}
                         var result = {{}};
@@ -723,9 +760,10 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
                     }}
                     return arg;
                 }}
+                {SERIALIZE_RESULT_JS}
                 var args = {args_json}.map(deserializeArg);
                 var fn = function() {{ {script} }};
-                return fn.apply(null, args);
+                return Promise.resolve(fn.apply(null, args)).then(serializeResult);
             }})()"
         );
         self.call_async_js(&wrapper).await
@@ -750,7 +788,7 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
                         if (typeof arg === 'object') {{
                             if (arg[ELEMENT_KEY]) {{
                                 var el = window['__wd_el_' + arg[ELEMENT_KEY].replace(/-/g, '')];
-                                if (!el) throw new Error('stale element reference');
+                                if (!el || !el.isConnected) throw new Error('stale element reference');
                                 return el;
                             }}
                             var result = {{}};
@@ -761,8 +799,9 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
                         }}
                         return arg;
                     }}
+                    {SERIALIZE_RESULT_JS}
                     var args = {args_json}.map(deserializeArg);
-                    args.push(function(result) {{ resolve(result); }});
+                    args.push(function(result) {{ resolve(serializeResult(result)); }});
                     var fn = function() {{ {script} }};
                     fn.apply(null, args);
                 }} catch (e) {{
@@ -978,7 +1017,7 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
         let event_name = match event_type {
             PointerEventType::Down => "mousedown",
             PointerEventType::Up => "mouseup",
-            PointerEventType::Move => "mousemove",
+            PointerEventType::Move => return self.move_mouse(x, y),
         };
 
         let buttons = if matches!(event_type, PointerEventType::Down) {
@@ -1274,6 +1313,38 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
 // =============================================================================
 
 impl<R: Runtime + 'static> MacOSExecutor<R> {
+    /// Hands the webview a native mouse move to `x`, `y` (viewport coordinates): a scripted `mousemove`
+    /// never sets `:hover`. Sent as a drag, which the page sees as a plain `mousemove`, because on macOS 26
+    /// WKWebView ignores a `mouseMoved:` message.
+    fn move_mouse(&self, x: i32, y: i32) -> Result<(), WebDriverErrorResponse> {
+        self.webview
+            .with_webview(move |webview| unsafe {
+                let wk_webview: &WKWebView = &*webview.inner().cast();
+                let Some(window) = wk_webview.window() else {
+                    return;
+                };
+                // The view is flipped like the viewport, which starts below the part the title bar covers.
+                let insets = wk_webview.safeAreaInsets();
+                let point = NSPoint::new(f64::from(x) + insets.left, f64::from(y) + insets.top);
+                let location = wk_webview.convertPoint_toView(point, None);
+                let event = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+                    NSEventType::LeftMouseDragged,
+                    location,
+                    NSEventModifierFlags(0),
+                    NSProcessInfo::processInfo().systemUptime(),
+                    window.windowNumber(),
+                    None,
+                    0,
+                    0,
+                    0.0,
+                );
+                if let Some(event) = event {
+                    wk_webview.mouseDragged(&event);
+                }
+            })
+            .map_err(|e| WebDriverErrorResponse::unknown_error(&e.to_string()))
+    }
+
     async fn dispatch_regular_key(
         &self,
         key: &str,
@@ -1414,6 +1485,25 @@ unsafe fn ns_object_to_json(obj: &AnyObject) -> Value {
     }
 
     Value::Null
+}
+
+/// The text of a failed evaluation. WebKit keeps the script's own exception in the error's user info;
+/// the description only says that one occurred.
+unsafe fn error_message(error: &NSError) -> String {
+    let key = NSString::from_str("WKJavaScriptExceptionMessage");
+    match error.userInfo().get(&*key).map(|value| ns_object_to_json(value)) {
+        Some(Value::String(message)) => message,
+        _ => error.localizedDescription().to_string(),
+    }
+}
+
+/// Maps an exception to its WebDriver error. Clients look up a stale element again, but only under that code.
+fn script_error(message: &str) -> WebDriverErrorResponse {
+    if message.contains("stale element reference") {
+        WebDriverErrorResponse::stale_element_reference()
+    } else {
+        WebDriverErrorResponse::javascript_error(message)
+    }
 }
 
 /// Extract string value from JavaScript result

@@ -109,6 +109,11 @@ features = [
     "NSImageRep",
     "NSBitmapImageRep",
     "NSGraphicsContext",
+    # sandbox-mio patch: native mouse moves.
+    "NSEvent",
+    "NSResponder",
+    "NSView",
+    "NSWindow",
 ]
 
 [target.'cfg(target_os = "macos")'.dependencies.objc2-foundation]
@@ -120,6 +125,8 @@ features = [
     "NSError",
     "NSArray",
     "NSDictionary",
+    "NSGeometry",
+    "NSProcessInfo",
 ]
 
 [target.'cfg(target_os = "macos")'.dependencies.objc2-web-kit]
