@@ -30,8 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: ./.github/actions/linux-packages
-
       - uses: ./.github/actions/setup-build-env
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -89,16 +87,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The Windows and macOS runner images already have a webview, a toolchain and a desktop session.
-      - uses: ./.github/actions/linux-packages
-        if: runner.os == 'Linux'
-        with:
-          # WebKitWebDriver and a virtual display.
-          extra: webkit2gtk-driver xvfb
-
       - uses: ./.github/actions/setup-build-env
         with:
           cache-bin: ${{ matrix.cache-bin }}
+          # WebKitWebDriver and a virtual display; ignored on Windows and macOS.
+          extra-linux-packages: webkit2gtk-driver xvfb
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - uses: ./.github/actions/e2e-light

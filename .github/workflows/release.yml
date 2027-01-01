@@ -40,6 +40,8 @@ jobs:
       # The output is the same on every platform, so it is built once here and both installers embed it.
       - uses: ./.github/actions/setup-build-env
         with:
+          # No Rust is compiled here.
+          linux-packages: "false"
           save-if: "false"
       - run: pnpm install --frozen-lockfile
       - run: pnpm build

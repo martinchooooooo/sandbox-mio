@@ -1,12 +1,19 @@
 name: Set up build environment
 description: >-
-  pnpm, Node, the Rust toolchain and the Cargo cache every workflow needs before it can run `cargo xtask`.
+  pnpm, Node, the Rust toolchain, the Cargo cache and, on Linux, the system packages every workflow needs
+  before it can run `cargo xtask`.
   The tool versions live here and nowhere else, so bumping one bumps every workflow.
 
 inputs:
   node:
     description: Install pnpm and Node; "false" for a job that runs only Cargo.
     default: "true"
+  linux-packages:
+    description: On Linux, install the apt packages that compiling `src-tauri` needs; "false" for a job that does not.
+    default: "true"
+  extra-linux-packages:
+    description: Further apt packages to install with them, separated by spaces.
+    default: ""
   workspaces:
     description: Cargo workspaces whose `target/` the cache covers (one per line).
     default: |
@@ -22,6 +29,20 @@ inputs:
 runs:
   using: composite
   steps:
+    # The Windows and macOS runner images already have a webview and a native toolchain.
+    - name: Install Linux packages
+      if: runner.os == 'Linux' && inputs.linux-packages == 'true'
+      shell: bash
+      env:
+        EXTRA: ${{ inputs.extra-linux-packages }}
+      # EXTRA is unquoted so that it splits into one argument per package.
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
+          libssl-dev libxdo-dev build-essential pkg-config \
+          $EXTRA
+
     # package.json has no `packageManager` field, so the version must be given here.
     - uses: pnpm/action-setup@v4
       if: inputs.node == 'true'
