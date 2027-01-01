@@ -1,0 +1,10 @@
+<!-- static/logo.svg for sizes below 48px: no folds, heavier lines, bigger eyes and hands.
+     In src-tauri/icons/ it supplies the 30, 32 and 44px PNGs and the 16, 24 and 32px layers of icon.ico;
+     `pnpm tauri icon static/logo.svg` renders the rest and overwrites these. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" stroke="#2f1b14" stroke-width="7" stroke-linejoin="round">
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#ffa726"/>
+  <circle cx="64" cy="62" r="37" fill="#ffcab0"/>
+  <g fill="#2f1b14" stroke="none"><circle cx="51" cy="64" r="6.5"/><circle cx="77" cy="64" r="6.5"/></g>
+  <path d="M4 82 H124 V96 a28 28 0 0 1 -28 28 H32 a28 28 0 0 1 -28 -28 Z" fill="#fff8f1"/>
+  <g fill="#ff6b35"><circle cx="29" cy="82" r="11"/><circle cx="99" cy="82" r="11"/></g>
+</svg>

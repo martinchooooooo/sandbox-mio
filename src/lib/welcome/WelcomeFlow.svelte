@@ -106,7 +106,10 @@
      which already has an activity center. -->
 {#if variant === "onboarding" && headline}
     <header class="sticky top-0 z-40 flex items-center justify-between gap-3 border-b-2 bg-background px-4 py-2 animate-fade-in" data-welcome-status-bar>
-        <span class="font-head text-sm">Sandbox mio</span>
+        <span class="flex items-center gap-2 font-head text-sm">
+            <img src="/logo-small.svg" alt="" class="size-6" />
+            Sandbox mio
+        </span>
         <ActivityCenter {headline} placement="inline" />
     </header>
 {/if}

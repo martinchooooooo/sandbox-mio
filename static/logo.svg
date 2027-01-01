@@ -1,0 +1,10 @@
+<!-- The app icon: Mio (src/lib/welcome/MioHero.svelte) behind the sandbox wall. Used at 48px and up;
+     static/logo-small.svg is the same figure simplified for smaller sizes. src-tauri/icons/ is rendered from both. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" stroke="#2f1b14" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+  <rect x="3" y="3" width="122" height="122" rx="28" fill="#ffa726"/>
+  <circle cx="64" cy="62" r="37" fill="#ffcab0"/>
+  <path transform="translate(64 62) scale(0.638)" d="M0 -58 C-9 -42 8 -32 0 -14 M-34 -40 q14 -4 18 10 M-50 -14 q12 -12 24 -4 M34 -40 q-14 -4 -18 10 M50 -14 q-12 -12 -24 -4" fill="none" stroke-width="4.5"/>
+  <g fill="#2f1b14" stroke="none"><circle cx="51" cy="65" r="5"/><circle cx="77" cy="65" r="5"/></g>
+  <path d="M3 82 H125 V97 a28 28 0 0 1 -28 28 H31 a28 28 0 0 1 -28 -28 Z" fill="#fff8f1"/>
+  <g fill="#ff6b35"><circle cx="29" cy="82" r="9.5"/><circle cx="99" cy="82" r="9.5"/></g>
+</svg>
