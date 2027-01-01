@@ -46,8 +46,6 @@ pub fn create_main_window<R: Runtime>(
 
     let size = logical_size(&window)?;
 
-    // The URL this resolves to is mirrored by `APP_URL` in e2e/wdio.conf.ts; switching this webview
-    // to the https scheme must update it.
     window
         .add_child(
             child_webview(NAVIGATION_PANEL_LABEL, tauri::WebviewUrl::App(Default::default())),

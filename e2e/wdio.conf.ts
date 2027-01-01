@@ -236,6 +236,9 @@ export const config: WebdriverIO.Config = {
           // msedgedriver's own WebView2 form of what tauri-driver's `tauri:options` used to translate to.
           browserName: "webview2",
           "ms:edgeOptions": { binary: APP_EXE },
+          // msedgedriver starts a BiDi session, which WebdriverIO asks for by default, by navigating the page to
+          // `about:blank`. That can replace the app's only navigation; a classic session start never navigates.
+          "wdio:enforceWebDriverClassic": true,
         } as WebdriverIO.Capabilities)
       : ({
           maxInstances: 1,
@@ -250,6 +253,18 @@ export const config: WebdriverIO.Config = {
     ui: "bdd",
     // 3 min: deploy involves an image save/load + Mutagen session startup, which can run long.
     timeout: 180000,
+    // A root hook because WebdriverIO only logs an error thrown in its own `before`: a window that never loads
+    // must fail the spec here, not as unrelated errors in every test.
+    rootHooks: {
+      beforeAll: async () => {
+        try {
+          await waitForAppWebview();
+        } catch (e) {
+          logFailure("waiting for the app window", { passed: false, error: e as Error });
+          throw e;
+        }
+      },
+    },
   },
   onPrepare: async (wdioConfig) => {
     // Taken before any deletion below, so a second run in this worktree (or a second real-infra run
@@ -445,15 +460,8 @@ export const config: WebdriverIO.Config = {
     const isRecoverySession = specs.some((s) => s.includes("podman-startup-recovery"));
     await spawnDriver(sessionConfig, specs, isLightSession, isRecoverySession);
   },
-  // One merged chrome webview hosts the whole app UI (docs/features/consolidate-app-container/02_dev.md);
-  // each Terminal/AgentWeb pane opens its own overlay webview. Pin the session to the app UI
-  // handle so it doesn't land on a pane's window instead.
-  // A webview still on `about:blank` has not loaded the app yet; pinning it made every later
-  // `execute` fail with "Origin header is not a valid URL", so wait for a loaded app page instead.
-  // `getUrl` also answers on a page no script can run in yet, so readiness is checked by script.
-  before: async () => {
+  before: () => {
     if (IS_LINUX) readRenderedText();
-    await waitForAppWebview();
   },
   afterTest(_test, _context, result) {
     logFailure(_test.fullTitle || `${_test.parent} > ${_test.title}`, result);
@@ -522,50 +530,44 @@ const stripAnsi = (s: string) => s.replace(/\x1B\[[0-9;]*[A-Za-z]/g, "");
 // is the slowest.
 const APP_LAUNCH_TIMEOUT_MS = 30000;
 
-// The main webview's `WebviewUrl::App` address (`create_main_window` in src-tauri/src/workspace/mod.rs);
-// on Windows it becomes `https://` if that webview opts into the https scheme. WKWebView on macOS uses
-// the same `tauri://` scheme as WebKitGTK.
-const APP_URL = IS_WINDOWS ? "http://tauri.localhost/" : "tauri://localhost/";
-// The app navigates within milliseconds of the driver attaching, so a window still blank after this
-// has lost that navigation rather than not started it.
-const APP_BLANK_GRACE_MS = 3000;
-
-// Resolves once a window handle is a loaded app page, leaving the session pinned to it.
+// Resolves once a window handle is a loaded app page, leaving the session pinned to it rather than to a pane's
+// overlay webview (docs/features/consolidate-app-container/02_dev.md).
 // A page counts as loaded once a script runs in it, the Tauri bridge exists and the app has rendered
 // into the SvelteKit root (`:not(script)` skips the bootstrap script that sits there until mount).
-// msedgedriver's session start navigates the page it attaches to to `about:blank`, racing the app's
-// own first navigation. When the driver's lands second (one launch in three when first measured, rarely
-// on hosted runners) the app never navigates again, so the lone blank window is sent to the app once.
 async function waitForAppWebview(): Promise<void> {
-  const start = Date.now();
-  let renavigated = false;
-  await browser.waitUntil(
-    async () => {
-      const handles = await browser.getWindowHandles();
-      let allBlank = true;
-      for (const handle of handles) {
-        await browser.switchToWindow(handle);
-        const url = new URL(await browser.getUrl());
-        if (url.protocol !== "about:") allBlank = false;
-        if (url.protocol === "about:" || url.pathname.startsWith("/workspace")) continue;
-        try {
-          const ready = await browser.execute(
-            "return document.readyState === 'complete' && typeof window.__TAURI_INTERNALS__ !== 'undefined' && !!document.querySelector('body > div > :not(script)')",
-          );
-          if (ready) return true;
-        } catch {
-          // A page no script can run in yet ("Origin header is not a valid URL"): keep waiting.
+  // Guards the capability above: with BiDi back on, blank windows would return only as a rare flake.
+  if (IS_WINDOWS && browser.isBidi) {
+    throw new Error("[e2e] the session uses WebDriver BiDi, whose start can leave the app window on about:blank (e2e/AGENTS.md, Common Gotchas)");
+  }
+  let seen: string[] = [];
+  try {
+    await browser.waitUntil(
+      async () => {
+        seen = [];
+        for (const handle of await browser.getWindowHandles()) {
+          await browser.switchToWindow(handle);
+          const url = new URL(await browser.getUrl());
+          seen.push(url.href);
+          if (url.protocol === "about:" || url.pathname.startsWith("/workspace")) continue;
+          try {
+            const ready = await browser.execute(
+              "return document.readyState === 'complete' && typeof window.__TAURI_INTERNALS__ !== 'undefined' && !!document.querySelector('body > div > :not(script)')",
+            );
+            if (ready) return true;
+          } catch {
+            // A page no script can run in yet ("Origin header is not a valid URL"): keep waiting.
+          }
         }
-      }
-      if (allBlank && handles.length === 1 && !renavigated && Date.now() - start >= APP_BLANK_GRACE_MS) {
-        renavigated = true;
-        console.warn("[e2e] app window left on about:blank by the driver's session start; navigating it to the app");
-        await browser.url(APP_URL);
-      }
-      return false;
-    },
-    { timeout: APP_LAUNCH_TIMEOUT_MS, interval: 250, timeoutMsg: "[e2e] no loaded app webview found among the window handles" },
-  );
+        return false;
+      },
+      { timeout: APP_LAUNCH_TIMEOUT_MS, interval: 250 },
+    );
+  } catch (e) {
+    throw new Error(
+      `[e2e] the app window did not load within ${APP_LAUNCH_TIMEOUT_MS / 1000} s; open windows: ${seen.join(", ") || "none"}`,
+      { cause: e },
+    );
+  }
 }
 
 // WebKitWebDriver counts text sitting directly in an `overflow: hidden` element as hidden, so `getText`
