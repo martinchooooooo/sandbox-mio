@@ -53,12 +53,14 @@ not per change — `standard` proves real behaviour and remains the source of re
 - `cargo xtask e2e heavy` — weekly, or before a release.
 
 `.github/workflows/ci.yml` runs on every push to `main`, or by hand on any branch; pull requests and tags do not run it.
-One job runs `cargo xtask ci checks` (docs check, `pnpm check`, the paseo-plugins typecheck, `cargo check` and
-`cargo test`) on Windows. A second runs `cargo xtask ci e2e-light` on Windows, Linux and macOS: the whole `light` tier on
+`cargo xtask ci checks` (docs check, `pnpm check`, the paseo-plugins typecheck, `cargo check` and `cargo test`) runs on
+Linux, whose runners start soonest. `cargo xtask ci windows` covers what Linux cannot: compiling the `cfg(windows)` code, and
+its unit tests, which all live in `mio-process` (a Windows-only test in another crate must be added to that command).
+`cargo xtask ci e2e-light` runs on Windows, Linux and macOS: the whole `light` tier on
 Windows (advisory until backlog T7's launch flake is fixed), one spec (`MIO_SPEC=sandbox-list-ui`) on Linux and macOS.
 `standard`/`heavy` stay agent/developer habit, codified here and in `e2e/AGENTS.md`'s decision rules: hosted runners have no Podman machine.
-The jobs share the local actions in `.github/actions/` (`setup-build-env` for the toolchain and cache, `e2e-light` for the
-run and the failure diagnostics), so a tool version or a CI step changes in one place.
+The jobs share the local actions in `.github/actions/` (`setup-build-env` for the toolchain and cache, `linux-packages` for
+Tauri's apt packages, `e2e-light` for the run and the failure diagnostics), so a tool version or a CI step changes in one place.
 `.github/workflows/release.yml` builds the frontend once on Linux when a `v*` tag is pushed, runs
 `cargo xtask package --prebuilt-frontend` on Windows and macOS, and publishes both
 installers to a GitHub Release (`README.md`, Releasing). It runs no tests, so tag a commit whose `ci` run on `main` passed.

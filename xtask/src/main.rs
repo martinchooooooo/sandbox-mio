@@ -26,6 +26,7 @@ enum Cli<'a> {
     Docs { fix: bool },
     CiAll,
     CiChecks,
+    CiWindows,
     CiE2eLight,
     CiDiagnostics,
     Package { prebuilt_frontend: bool },
@@ -46,6 +47,7 @@ fn parse<'a>(args: &[&'a str]) -> Option<Cli<'a>> {
         ["docs", "--fix"] => Cli::Docs { fix: true },
         ["ci"] => Cli::CiAll,
         ["ci", "checks"] => Cli::CiChecks,
+        ["ci", "windows"] => Cli::CiWindows,
         ["ci", "e2e-light"] => Cli::CiE2eLight,
         ["ci", "diagnostics"] => Cli::CiDiagnostics,
         ["package"] => Cli::Package { prebuilt_frontend: false },
@@ -77,6 +79,9 @@ const USAGE: &[&str] = &[
     "  cargo xtask ci checks",
     "                     - docs check, pnpm install/build/check, paseo-plugins typecheck, then",
     "                       cargo check + cargo test with the bundled-binary paths dropped",
+    "  cargo xtask ci windows",
+    "                     - the Windows-only part of `ci checks`, which CI runs on Linux: cargo check",
+    "                       and the mio-process tests (`ci checks` on Windows already covers both)",
     "  cargo xtask ci e2e-light",
     "                     - stage the real bundled binaries, `e2e --setup`, then the light tier",
     "  cargo xtask ci diagnostics",
@@ -128,6 +133,7 @@ fn main() {
             ci::ci_e2e_light();
         }
         Cli::CiChecks => ci::ci_checks(),
+        Cli::CiWindows => ci::ci_windows(),
         Cli::CiE2eLight => ci::ci_e2e_light(),
         Cli::CiDiagnostics => ci::collect_e2e_diagnostics(),
         Cli::Package { prebuilt_frontend } => package::package(prebuilt_frontend),

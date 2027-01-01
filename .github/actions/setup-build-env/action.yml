@@ -4,6 +4,9 @@ description: >-
   The tool versions live here and nowhere else, so bumping one bumps every workflow.
 
 inputs:
+  node:
+    description: Install pnpm and Node; "false" for a job that runs only Cargo.
+    default: "true"
   workspaces:
     description: Cargo workspaces whose `target/` the cache covers (one per line).
     default: |
@@ -21,10 +24,13 @@ runs:
   steps:
     # package.json has no `packageManager` field, so the version must be given here.
     - uses: pnpm/action-setup@v4
+      if: inputs.node == 'true'
       with:
         version: 11.9.0
 
+    # Skipped with pnpm: its cache step fails the job when no `pnpm install` created the store.
     - uses: actions/setup-node@v4
+      if: inputs.node == 'true'
       with:
         node-version: 24
         cache: pnpm

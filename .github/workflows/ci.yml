@@ -1,7 +1,8 @@
 name: ci
 
-# Every push to `main` runs the static checks and the light e2e tier on Windows, Linux and macOS, each job
-# one `cargo xtask ci` step a developer can run locally. Tags run release.yml only.
+# Every push to `main` runs the static checks on Linux and the light e2e tier on Windows, Linux and macOS, each
+# job one `cargo xtask ci` step a developer can run locally. Tags run release.yml only.
+# Linux runners start soonest, so a job uses Windows or macOS only for what has to run there.
 # A manual dispatch runs the same jobs on any branch, for trying a change before it reaches `main`.
 # The toolchain setup and the e2e run-and-diagnose sequence are the local actions in .github/actions/.
 on:
@@ -24,10 +25,12 @@ env:
 jobs:
   checks:
     name: Static checks and unit tests
-    runs-on: windows-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/linux-packages
 
       - uses: ./.github/actions/setup-build-env
         with:
@@ -36,6 +39,22 @@ jobs:
       # `cargo xtask` compiles the xtask package on first use (alias in .cargo/config.toml).
       - name: cargo xtask ci checks
         run: cargo xtask ci checks
+
+  # Separate from the Windows light run, which is advisory and so would hide a compile error.
+  windows:
+    name: Windows-only code and unit tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-build-env
+        with:
+          node: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: cargo xtask ci windows
+        run: cargo xtask ci windows
 
   e2e-light:
     name: e2e light (${{ matrix.name }})
@@ -70,16 +89,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Tauri's WebKitGTK build dependencies, plus WebKitWebDriver and a virtual display for the e2e run.
       # The Windows and macOS runner images already have a webview, a toolchain and a desktop session.
-      - name: Install system packages
+      - uses: ./.github/actions/linux-packages
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
-            libssl-dev libxdo-dev build-essential pkg-config \
-            webkit2gtk-driver xvfb
+        with:
+          # WebKitWebDriver and a virtual display.
+          extra: webkit2gtk-driver xvfb
 
       - uses: ./.github/actions/setup-build-env
         with:

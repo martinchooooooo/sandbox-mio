@@ -50,11 +50,12 @@ The test suite builds the debug binary automatically before launching the app.
 ### CI
 
 ```sh
-cargo xtask ci [checks|e2e-light|diagnostics]
+cargo xtask ci [checks|windows|e2e-light|diagnostics]
 ```
 
 Runs locally what `.github/workflows/ci.yml` runs; with no argument it runs `checks`, then `e2e-light`.
-The workflow runs on every push to `main`, with the light tier on Windows, Linux and macOS.
+The workflow runs on every push to `main`: `checks` on Linux, `windows` (the Windows-only code and unit tests)
+on Windows, and the light tier on Windows, Linux and macOS.
 
 ## Documentation checks
 

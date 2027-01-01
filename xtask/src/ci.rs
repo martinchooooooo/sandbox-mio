@@ -16,7 +16,7 @@ use crate::e2e::{in_github_actions, run_e2e_suite, setup_e2e};
 use crate::exec::{run, run_env};
 use crate::paths::{e2e_dir, root_dir};
 
-/// `TAURI_CONFIG` merge patch for `ci checks`' cargo commands: drops `tauri.conf.json`'s bundle paths,
+/// `TAURI_CONFIG` merge patch for the cargo commands of `ci checks` and `ci windows`: drops `tauri.conf.json`'s bundle paths,
 /// which tauri-build rejects when missing and which compiling and unit-testing never read, so no
 /// stand-in files are written. Never set for `dev`, `e2e` or `package`, which need the real bundle.
 const CHECKS_TAURI_CONFIG: &str = r#"{"bundle":{"externalBin":null,"resources":null}}"#;
@@ -67,6 +67,21 @@ pub(crate) fn ci_checks() {
     let envs = [("TAURI_CONFIG", OsStr::new(CHECKS_TAURI_CONFIG))];
     ci_step("cargo check", || run_env(src_tauri.clone(), "cargo", &["check", "--locked"], &envs));
     ci_step("cargo test", || run_env(src_tauri.clone(), "cargo", &["test", "--locked"], &envs));
+}
+
+/// The CI `windows` job: what `ci checks` cannot cover on its Linux runner, the `cfg(windows)` code and
+/// the `cfg(windows)` unit tests, which all live in `mio-process`.
+pub(crate) fn ci_windows() {
+    // Off Windows both steps pass without compiling any of that code.
+    if cfg!(not(windows)) {
+        panic!("`cargo xtask ci windows` only proves something on Windows");
+    }
+    let src_tauri = root_dir().join("src-tauri");
+    let envs = [("TAURI_CONFIG", OsStr::new(CHECKS_TAURI_CONFIG))];
+    ci_step("cargo test -p mio-process", || {
+        run_env(src_tauri.clone(), "cargo", &["test", "--locked", "-p", "mio-process"], &envs);
+    });
+    ci_step("cargo check", || run_env(src_tauri.clone(), "cargo", &["check", "--locked"], &envs));
 }
 
 /// The CI `e2e-light` job's build-and-run sequence.
