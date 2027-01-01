@@ -50,12 +50,13 @@ The test suite builds the debug binary automatically before launching the app.
 ### CI
 
 ```sh
-cargo xtask ci [checks|windows|e2e-light|diagnostics]
+cargo xtask ci [checks|windows|e2e-light|e2e-standard|diagnostics]
 ```
 
 Runs locally what `.github/workflows/ci.yml` runs; with no argument it runs `checks`, then `e2e-light`.
 The workflow runs on every push to `main`: `checks` on Linux, `windows` (the Windows-only code and unit tests)
-on Windows, and the light tier on Windows, Linux and macOS.
+on Windows, and the light tier on Windows, Linux and macOS. `e2e-standard` is the release workflow's job: it sets
+up the same test Podman machines as `cargo xtask e2e`, and runs on Windows only.
 
 ## Documentation checks
 
@@ -88,7 +89,9 @@ uses an installed Podman when it finds one and the bundled one otherwise.
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the Windows (x64) and macOS
 (Apple Silicon) installers and publishes them to a GitHub Release once both builds succeed. The frontend is
-built once, on Linux, and both builds embed it (`cargo xtask package --prebuilt-frontend`).
+built once, on Linux, and both builds embed it (`cargo xtask package --prebuilt-frontend`). The workflow also runs
+the `standard` e2e tier on Windows, without `github-placeholder-swap.spec.ts`, which needs a GitHub token. The
+`light` tier and the unit tests run in `ci` only, so tag a commit whose `ci` run on `main` passed.
 
 1. Bump the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, run
    `cargo check` in `src-tauri/` to update `Cargo.lock`, and commit.

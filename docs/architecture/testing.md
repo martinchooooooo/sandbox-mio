@@ -3,11 +3,12 @@ type: architecture
 title: "Testing"
 description: "The verification layers, the process-level mock seam behind the fast e2e tier, and how concurrent e2e runs stay isolated; spec-writing rules are in e2e/AGENTS.md."
 generated:
-  by: claude-code/sonnet-5-5
-  at: 2026-11-24T12:00:00+11:00
+  by: claude-code/opus-5-6
+  at: 2027-01-01T21:00:00+11:00
 stale_after: 2027-02-21T00:00:00+11:00
 code:
   - .github/workflows/ci.yml
+  - .github/workflows/release.yml
   - .github/actions/
   - xtask/src/
   - e2e/wdio.conf.ts
@@ -32,7 +33,7 @@ Sandbox-mio is tested mainly end to end: WebdriverIO drives the real debug build
   - `light`: no Podman; the app runs against a scripted process layer. Seconds. Proves UI, routing, stores and command round trips.
   - `standard`: real sandboxes on a dedicated test Podman machine, plus a second machine as a deploy target. Minutes. The default tier and the source of regression truth.
   - `heavy`: real model downloads and inference, and deploy-forward chains. Many minutes.
-- CI is one workflow that runs on each push to `main`, on GitHub-hosted runners; `standard` and `heavy` run only locally. The static checks, the Rust unit tests and the docs check run on Linux, whose runners start soonest; a small Windows job adds what Linux cannot cover, compiling the Windows-only code and running its unit tests. The whole `light` tier runs on Windows, Linux and macOS, and a failure on any platform fails the run. Linux goes through tauri-driver and WebKitWebDriver under a virtual display. Apple ships no WKWebView driver, so on macOS the app embeds its own WebDriver server (a Cargo feature only the harness enables) and a small launcher binary proxies to it. The jobs share one toolchain-setup action and one run-and-diagnose action. Each CI job is a single build-tool command, so the same sequence runs locally.
+- CI is one workflow that runs on each push to `main`, on GitHub-hosted runners. The `standard` tier runs there only when a release is built, on a Windows runner that sets up its own Podman machines; `heavy` runs only locally. The static checks, the Rust unit tests and the docs check run on Linux, whose runners start soonest; a small Windows job adds what Linux cannot cover, compiling the Windows-only code and running its unit tests. The whole `light` tier runs on Windows, Linux and macOS, and a failure on any platform fails the run. Linux goes through tauri-driver and WebKitWebDriver under a virtual display. Apple ships no WKWebView driver, so on macOS the app embeds its own WebDriver server (a Cargo feature only the harness enables) and a small launcher binary proxies to it. The jobs share one toolchain-setup action and one run-and-diagnose action. Each CI job is a single build-tool command, so the same sequence runs locally.
 
 ## The Mock Seam
 

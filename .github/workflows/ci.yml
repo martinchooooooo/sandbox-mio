@@ -1,7 +1,8 @@
 name: ci
 
 # Every push to `main` runs the static checks on Linux and the light e2e tier on Windows, Linux and macOS, each
-# job one `cargo xtask ci` step a developer can run locally. Tags run release.yml only.
+# job one `cargo xtask ci` step a developer can run locally. Tags run release.yml only,
+# which adds the standard e2e tier.
 # Linux runners start soonest, so a job uses Windows or macOS only for what has to run there.
 # A manual dispatch runs the same jobs on any branch, for trying a change before it reaches `main`.
 # The toolchain setup and the e2e run-and-diagnose sequence are the local actions in .github/actions/.
@@ -86,7 +87,8 @@ jobs:
           extra-linux-packages: webkit2gtk-driver xvfb
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - uses: ./.github/actions/e2e-light
+      - uses: ./.github/actions/e2e
         with:
+          tier: light
           artifact-name: e2e-light-${{ matrix.name }}-diagnostics
           shell: ${{ matrix.shell }}

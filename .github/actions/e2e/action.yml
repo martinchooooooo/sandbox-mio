@@ -1,9 +1,12 @@
-name: Run the light e2e tier
+name: Run an e2e tier
 description: >-
-  `cargo xtask ci e2e-light`, then on failure the diagnostics bundle uploaded as an artifact. The same
-  three steps for every platform; only the runner and its system packages differ.
+  `cargo xtask ci e2e-<tier>`, then on failure the diagnostics bundle uploaded as an artifact. The same
+  three steps for every tier and platform; only the runner and its system packages differ.
 
 inputs:
+  tier:
+    description: The tier to run, `light` or `standard` (Windows only).
+    required: true
   artifact-name:
     description: Name of the diagnostics artifact uploaded when the run fails.
     required: true
@@ -15,9 +18,9 @@ runs:
   using: composite
   steps:
     # `cargo xtask` compiles the std-only xtask package on first use (alias in .cargo/config.toml).
-    - name: cargo xtask ci e2e-light
+    - name: cargo xtask ci e2e-${{ inputs.tier }}
       shell: ${{ inputs.shell }}
-      run: cargo xtask ci e2e-light
+      run: cargo xtask ci e2e-${{ inputs.tier }}
 
     - name: cargo xtask ci diagnostics
       if: failure() || cancelled()

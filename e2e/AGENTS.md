@@ -63,6 +63,13 @@ means the builds themselves never contend. See `docs/features/parallel-worktree-
 the full design and `03_e2e.md` for the manual procedures (P1–P5) that exercise the locks and the
 process-filter isolation directly.
 
+## Running `standard` in CI
+
+The `e2e-standard` job in `.github/workflows/release.yml` runs the whole `standard` tier on a hosted Windows runner through
+`cargo xtask ci e2e-standard`, which puts the staged Podman client (`src-tauri/binaries/podman`) first on PATH. `onPrepare`
+creates all three Podman machines from scratch there. `github-placeholder-swap.spec.ts` skips itself unless
+`MIO_E2E_GITHUB_TOKEN` is set, which no workflow does, so run that spec locally after a change to the GitHub login.
+
 ## Running on Linux
 
 The harness also runs on Linux, proven by the Linux `e2e-light` job in `.github/workflows/ci.yml`, which runs the whole `light` tier. There

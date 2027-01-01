@@ -40,7 +40,7 @@ How these layers and the e2e harness fit together: `docs/architecture/testing.md
 - `cargo xtask docs` (repo root) — required after any change under `docs/`. Checks frontmatter, feature statuses, generated indexes, the feature log, links, architecture-document size, and `docs/...` citations from code; the rules are code in `xtask/src/docs_check.rs`, the single source of truth for them. `cargo xtask docs --fix` regenerates the indexes first.
 - `cargo xtask e2e light` (repo root) — seconds, no Podman needed (`MIO_MOCK_BACKEND=1`); the cheapest end-to-end signal.
 - `cargo xtask e2e` (repo root) — the `standard` tier against a real Podman machine; minutes. See `e2e/AGENTS.md` for tier selection.
-- `cargo xtask ci` (repo root) — runs the CI sequence locally: `ci checks` (docs check, frontend build and check, paseo-plugins typecheck, `cargo check`/`cargo test`), then `ci e2e-light`. The jobs in `.github/workflows/ci.yml` run the same commands, so a green `cargo xtask ci` predicts a green CI run. `ci diagnostics` bundles a failed light run's logs into `e2e-diagnostics/`.
+- `cargo xtask ci` (repo root) — runs the CI sequence locally: `ci checks` (docs check, frontend build and check, paseo-plugins typecheck, `cargo check`/`cargo test`), then `ci e2e-light`. The jobs in `.github/workflows/ci.yml` run the same commands, so a green `cargo xtask ci` predicts a green CI run. `ci e2e-standard` is separate: it provisions real Podman machines, like `cargo xtask e2e`. `ci diagnostics` bundles a failed e2e run's logs into `e2e-diagnostics/`.
 
 ## Tier cadence
 
@@ -57,12 +57,15 @@ not per change — `standard` proves real behaviour and remains the source of re
 Linux, whose runners start soonest. `cargo xtask ci windows` covers what Linux cannot: compiling the `cfg(windows)` code, and
 its unit tests, which all live in `mio-process` (a Windows-only test in another crate must be added to that command).
 `cargo xtask ci e2e-light` runs the whole `light` tier on Windows, Linux and macOS, and a failure on any of them fails the run.
-`standard`/`heavy` stay agent/developer habit, codified here and in `e2e/AGENTS.md`'s decision rules: hosted runners have no Podman machine.
+`cargo xtask ci e2e-standard` runs the `standard` tier on Windows in `release.yml`, on a hosted runner that sets up its own
+Podman machines; a run on `main` does not include it. `github-placeholder-swap.spec.ts` skips itself there, because no
+`MIO_E2E_GITHUB_TOKEN` is set. `heavy` stays agent/developer habit, codified here and in `e2e/AGENTS.md`'s decision rules.
 The jobs share the local actions in `.github/actions/` (`setup-build-env` for the toolchain, the cache and the
-Linux apt packages, `e2e-light` for the run and the failure diagnostics), so a tool version or a CI step changes in one place.
+Linux apt packages, `e2e` for running a tier and the failure diagnostics), so a tool version or a CI step changes in one place.
 `.github/workflows/release.yml` builds the frontend once on Linux when a `v*` tag is pushed, runs
 `cargo xtask package --prebuilt-frontend` on Windows and macOS, and publishes both
-installers to a GitHub Release (`README.md`, Releasing). It runs no tests, so tag a commit whose `ci` run on `main` passed.
+installers to a GitHub Release (`README.md`, Releasing). It also runs the `standard` tier, but not the `light` tier or the
+static checks and unit tests, so tag a commit whose `ci` run on `main` passed.
 
 A feature is typically developed in its own git worktree, driven almost entirely by
 `cargo xtask e2e light` — many worktrees can run the `light` tier concurrently, each isolated by a
