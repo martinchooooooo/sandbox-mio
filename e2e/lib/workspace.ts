@@ -2,6 +2,8 @@
 // commands. AgentWeb panes are the only child webview besides `main-navigation-panel`; Terminal and
 // AgentChat panes are drawn by the main webview.
 
+import { AGENT_INSTALL } from "./timeouts.js";
+
 export type AppKind = "terminal" | "agentweb" | "agentchat";
 
 export interface AppPane {
@@ -59,8 +61,37 @@ export async function hideActivePane(): Promise<void> {
   await invoke("hide_active_pane");
 }
 
+/**
+ * Polled rather than awaited in the page: the first open installs Paseo, which can take over a minute,
+ * and WebdriverIO fails any single script call after 60 seconds.
+ */
 export async function openAgentWeb(name: string, workspacePath: string): Promise<void> {
-  await invoke("open_agent_web", { name, workspacePath });
+  await browser.execute(
+    (args) => {
+      const page = window as unknown as {
+        __TAURI_INTERNALS__: { invoke(cmd: string, args: unknown): Promise<unknown> };
+        __mioAgentWebOpen?: { error?: string };
+      };
+      page.__mioAgentWebOpen = undefined;
+      page.__TAURI_INTERNALS__.invoke("open_agent_web", args).then(
+        () => (page.__mioAgentWebOpen = {}),
+        (e) => (page.__mioAgentWebOpen = { error: JSON.stringify(e) }),
+      );
+    },
+    { name, workspacePath },
+  );
+  let outcome: { error?: string } | null = null;
+  await browser.waitUntil(
+    async () => {
+      outcome = await browser.execute(
+        () => (window as unknown as { __mioAgentWebOpen?: { error?: string } }).__mioAgentWebOpen ?? null,
+      );
+      return outcome !== null;
+    },
+    { timeout: AGENT_INSTALL, interval: 500, timeoutMsg: `open_agent_web never finished for "${name}"` },
+  );
+  const error = (outcome as { error?: string } | null)?.error;
+  if (error) throw new Error(`open_agent_web failed for "${name}": ${error}`);
 }
 
 export async function openTerminalPane(name: string, workspacePath: string): Promise<void> {
