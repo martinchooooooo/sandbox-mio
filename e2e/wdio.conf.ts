@@ -127,9 +127,13 @@ function envWithoutWdioTsx(): NodeJS.ProcessEnv {
 // the assets are version-pinned, so a same-size destination is already the right file. Skipping the
 // re-copy is what keeps a light run from moving ~180 MB of pinned assets on every iteration of the
 // loop this feature exists to serve (docs/features/parallel-worktree-e2e/02_dev.md Phase F).
-function stageIfMissing(src: string, dst: string): void {
+function stageIfMissing(src: string, dst: string, link = true): void {
   if (fs.existsSync(dst) && fs.statSync(dst).size === fs.statSync(src).size) return;
   fs.rmSync(dst, { force: true });
+  if (!link) {
+    fs.copyFileSync(src, dst);
+    return;
+  }
   try {
     fs.linkSync(src, dst);
   } catch {
@@ -137,15 +141,15 @@ function stageIfMissing(src: string, dst: string): void {
   }
 }
 
-function stageTreeIfMissing(src: string, dst: string): void {
+function stageTreeIfMissing(src: string, dst: string, link = true): void {
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
     const from = path.join(src, entry.name);
     const to = path.join(dst, entry.name);
     if (entry.isDirectory()) {
       fs.mkdirSync(to, { recursive: true });
-      stageTreeIfMissing(from, to);
+      stageTreeIfMissing(from, to, link);
     } else {
-      stageIfMissing(from, to);
+      stageIfMissing(from, to, link);
     }
   }
 }
@@ -417,7 +421,9 @@ export const config: WebdriverIO.Config = {
       const sidecar = path.join(binaries, `mutagen-${process.arch === "arm64" ? "aarch64" : "x86_64"}-pc-windows-msvc.exe`);
       if (fs.existsSync(path.join(binaries, "podman", "podman.exe"))) {
         fs.mkdirSync(path.join(debugDir, "podman"), { recursive: true });
-        stageTreeIfMissing(path.join(binaries, "podman"), path.join(debugDir, "podman"));
+        // Copied, not linked: tauri-build and `cargo xtask dev` copy the same files here, and Windows refuses to
+        // copy a file onto its own hard link.
+        stageTreeIfMissing(path.join(binaries, "podman"), path.join(debugDir, "podman"), false);
       }
       if (fs.existsSync(sidecar)) stageIfMissing(sidecar, path.join(debugDir, "mutagen.exe"));
     }

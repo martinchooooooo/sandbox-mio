@@ -30,7 +30,7 @@ Follow-up to Phase 5 of [codebase-restructure](../codebase-restructure/02_dev.md
 ## Implemented: Phase 3 — Checksum Pins
 
 - `xtask/src/binaries.rs`: `MUTAGEN_SHA256`, `LLAMA_SHA256` and `PODMAN_SHA256` sit beside their version constants. `download_verified()` downloads with curl, hashes the file with `sha2`, and on a mismatch deletes the download and panics with the expected and actual digests, before bsdtar extracts anything.
-- Bumping a version constant means bumping the digest beside it; the root `AGENTS.md` Common Gotchas table records the rule. `e2e/lib/mutagen.ts` pins its own Mutagen version and downloads it without a digest check; it is outside this feature.
+- Bumping a version constant means bumping the digest beside it; the root `AGENTS.md` Common Gotchas table records the rule. `e2e/lib/mutagen.ts` copies the verified sidecar, so it needs no pin of its own.
 
 ## Implemented: Phase 4 — `yaml-rust2` for Frontmatter
 
@@ -49,7 +49,6 @@ Follow-up to Phase 5 of [codebase-restructure](../codebase-restructure/02_dev.md
 
 ## Known Leftovers
 
-- `e2e/lib/mutagen.ts` downloads Mutagen without a digest check and pins its version separately from `MUTAGEN_VERSION` in `xtask/src/binaries.rs`.
 - `cargo clippy --all-targets` in `xtask/` still reports the ten `map_or` simplifications and one pointer cast carried over from Phase 5.
 - `setup_worktree()` links `llama` with adds and overwrites only, so a file dropped between llama.cpp releases lingers in a target worktree until its `src-tauri/binaries/llama` is deleted.
 

@@ -15,16 +15,18 @@ const STAGED_DIR = path.resolve(__dirname, "../../src-tauri/binaries");
 
 /** Windows-only: the suite targets a Windows laptop driving Podman machines. */
 export function ensureMutagen(): string {
-  if (fs.existsSync(MUTAGEN_BIN)) {
-    return MUTAGEN_BIN;
-  }
   if (process.platform !== "win32") {
+    if (fs.existsSync(MUTAGEN_BIN)) return MUTAGEN_BIN;
     throw new Error("ensureMutagen only stages the Windows build; install mutagen manually on this platform");
   }
   const arch = process.arch === "arm64" ? "aarch64" : "x86_64";
   const sidecar = path.join(STAGED_DIR, `mutagen-${arch}-pc-windows-msvc.exe`);
   if (!fs.existsSync(sidecar)) {
     throw new Error(`${sidecar} is not staged; run \`cargo xtask dev --setup-worktree\``);
+  }
+  // A different size is a copy from before a version bump; its client cannot talk to the app's daemon.
+  if (fs.existsSync(MUTAGEN_BIN) && fs.statSync(MUTAGEN_BIN).size === fs.statSync(sidecar).size) {
+    return MUTAGEN_BIN;
   }
   fs.mkdirSync(TOOLS_DIR, { recursive: true });
   // A daemon started from here looks for the agent bundle beside its own executable.
