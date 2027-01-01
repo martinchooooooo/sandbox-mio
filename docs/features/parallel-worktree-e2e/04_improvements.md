@@ -77,8 +77,8 @@ Rejected alternatives, with the reason each was dropped:
   `docs/features/scriptable-mock-backend/02_dev.md` Resolved Decision 9.
 
 The cheaper interim option, running the existing windowed light tier on a GitHub-hosted
-`windows-latest` runner, is the `e2e-light` job in `.github/workflows/ci.yml`. It is advisory
-(`continue-on-error`) until backlog T7 is fixed. A hosted runner's interactive desktop session does
+`windows-latest` runner, is the Windows `e2e-light` job in `.github/workflows/ci.yml`; a failure
+there fails the run. A hosted runner's interactive desktop session does
 let msedgedriver attach to the Tauri webview, once the child webviews pass
 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` explicitly (`e2e/AGENTS.md`, Common Gotchas). Not headless —
 it still depends on a desktop session and cannot run in a container.

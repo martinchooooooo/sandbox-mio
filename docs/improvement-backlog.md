@@ -73,11 +73,11 @@ This document is an interim task list, compiled on 2026-11-23 at commit `2e0e665
 ### T7. Light e2e app instances sometimes never load the UI
 
 - [ ] Resolved
-- **Problem:** in a full `cargo xtask e2e light` run, some app instances stay on `about:blank` for the 30-second `before` hook in `e2e/wdio.conf.ts`; `mio.log` stops at "cleared inheritable handles at startup". Which spec fails depends on its predecessor, and each failing spec passes when run without that predecessor. The unconfirmed suspect is the WebView2 user-data folder that every instance shares beside `src-tauri/target/debug/sandbox-mio.exe`.
+- **Problem:** in a full `cargo xtask e2e light` run on Windows, some app windows are left on `about:blank` although `mio.log` shows a normal startup. The recorded cause (`e2e/AGENTS.md`, Common Gotchas) is msedgedriver: its session start sends its own `about:blank` navigation, which sometimes lands after the app's first navigation and replaces it. `waitForAppWebview` in `e2e/wdio.conf.ts` works around it by navigating a window still blank after a short grace to the app, so the spec passes; the race itself remains. Whether the WebView2 user-data folder that every instance shares beside `src-tauri/target/debug/sandbox-mio.exe` plays any part is untested.
 - **Source:** "Some e2e app launches never load the UI" in `docs/features/techdebt-sweep/04_improvements.md`; "Light spec `activity-center-ui` fails on a clean checkout" in `docs/features/manage-dashboard-redesign/04_improvements.md`.
-- **CI:** the `e2e-light` job in `.github/workflows/ci.yml` carries `continue-on-error: true` until this task is fixed; remove that line (and its `TODO(T7)` comment) once three consecutive runs pass.
-- **Fix shape:** give each app session its own WebView2 user-data folder (for example through `WEBVIEW2_USER_DATA_FOLDER` set per session in `beforeSession`, `e2e/wdio.conf.ts`), then confirm with several consecutive full light runs.
-- **Done when:** three consecutive full light runs pass with no `about:blank` launch failure.
+- **CI:** the Windows `e2e-light` job fails the run like the other platforms, since three full runs in a row passed with the workaround in place. Each recovery prints "app window left on about:blank by the driver's session start" in the job log.
+- **Fix shape:** stop the driver's navigation from racing the app's, so the workaround can go. To rule the shared folder in or out, give each session its own WebView2 user-data folder (for example through `WEBVIEW2_USER_DATA_FOLDER` set per session in `beforeSession`, `e2e/wdio.conf.ts`) and compare how often the recovery fires.
+- **Done when:** three consecutive full light runs pass on Windows without the recovery firing.
 
 ### T8. The light tier writes the real `~/.ssh` and runs real `ssh-keygen` — Decision needed
 

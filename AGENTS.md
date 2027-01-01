@@ -56,8 +56,7 @@ not per change — `standard` proves real behaviour and remains the source of re
 `cargo xtask ci checks` (docs check, `pnpm check`, the paseo-plugins typecheck, `cargo check` and `cargo test`) runs on
 Linux, whose runners start soonest. `cargo xtask ci windows` covers what Linux cannot: compiling the `cfg(windows)` code, and
 its unit tests, which all live in `mio-process` (a Windows-only test in another crate must be added to that command).
-`cargo xtask ci e2e-light` runs on Windows, Linux and macOS: the whole `light` tier on
-Windows (advisory until backlog T7's launch flake is fixed), one spec (`MIO_SPEC=sandbox-list-ui`) on Linux and macOS.
+`cargo xtask ci e2e-light` runs the whole `light` tier on Windows, Linux and macOS, and a failure on any of them fails the run.
 `standard`/`heavy` stay agent/developer habit, codified here and in `e2e/AGENTS.md`'s decision rules: hosted runners have no Podman machine.
 The jobs share the local actions in `.github/actions/` (`setup-build-env` for the toolchain, the cache and the
 Linux apt packages, `e2e-light` for the run and the failure diagnostics), so a tool version or a CI step changes in one place.

@@ -38,7 +38,7 @@ jobs:
       - name: cargo xtask ci checks
         run: cargo xtask ci checks
 
-  # Separate from the Windows light run, which is advisory and so would hide a compile error.
+  # Apart from the Windows light run, which builds the app but runs no Rust unit tests.
   windows:
     name: Windows-only code and unit tests
     runs-on: windows-latest
@@ -65,25 +65,17 @@ jobs:
             runner: windows-latest
             shell: pwsh
             cache-bin: "false"
-            # TODO(T7): remove once three consecutive runs pass; until then a red Windows run is advisory.
-            advisory: true
           - name: linux
             runner: ubuntu-24.04
             shell: bash
             # The WebDriver launchers on Linux and macOS are `cargo install`s, cached with ~/.cargo/bin.
             cache-bin: "true"
-            # One spec while Linux and macOS support is new; drop `spec` to run the whole light tier.
-            spec: sandbox-list-ui
-            advisory: false
           - name: macos
             runner: macos-26
             shell: bash
             cache-bin: "true"
-            spec: sandbox-list-ui
-            advisory: false
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
-    continue-on-error: ${{ matrix.advisory }}
     steps:
       - uses: actions/checkout@v4
 
@@ -98,4 +90,3 @@ jobs:
         with:
           artifact-name: e2e-light-${{ matrix.name }}-diagnostics
           shell: ${{ matrix.shell }}
-          spec: ${{ matrix.spec }}

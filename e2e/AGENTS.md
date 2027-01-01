@@ -65,7 +65,7 @@ process-filter isolation directly.
 
 ## Running on Linux
 
-The harness also runs on Linux, proven by the Linux `e2e-light` job in `.github/workflows/ci.yml` with one light spec. There
+The harness also runs on Linux, proven by the Linux `e2e-light` job in `.github/workflows/ci.yml`, which runs the whole `light` tier. There
 it drives WebKitGTK through tauri-driver rather than msedgedriver: `cargo xtask e2e --setup` installs
 tauri-driver and needs the system `WebKitWebDriver` (Debian/Ubuntu package `webkit2gtk-driver`), and
 `cargo xtask e2e` runs the suite under `xvfb-run` when no display is set. The app uses the system `podman`
@@ -73,7 +73,7 @@ and bundles neither Podman nor llama.cpp on Linux, so only the `light` tier is e
 
 ## Running on macOS
 
-The macOS `e2e-light` job in `.github/workflows/ci.yml` proves the harness on macOS with one light spec. Apple ships no WKWebView
+The macOS `e2e-light` job in `.github/workflows/ci.yml` runs the whole `light` tier on macOS. Apple ships no WKWebView
 WebDriver, so tauri-driver cannot be used: the harness builds the app with the `webdriver` Cargo feature
 (`src-tauri/Cargo.toml`), which registers `tauri-plugin-webdriver` in debug builds only, and spawns
 `tauri-webdriver` (installed by `cargo xtask e2e --setup`, pinned in `xtask/src/e2e.rs`), which launches the app from
