@@ -9,7 +9,7 @@
     onMount(ensureOnboardingState);
 </script>
 
-<div class="relative min-h-full">
+<div class="relative grid min-h-full grid-cols-1">
     {#if onboardingCompleted() === false}
         <WelcomeFlow variant="onboarding" />
     {:else if onboardingCompleted()}
