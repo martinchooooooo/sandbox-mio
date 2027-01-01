@@ -88,11 +88,6 @@ it still depends on a desktop session and cannot run in a container.
 Surfaced while adding `.github/workflows/ci.yml` (backlog T6); deferred because each is outside the
 workflow's minimum scope.
 
-- **`release.yml` cannot resolve a pnpm version.** `.github/workflows/release.yml` uses
-  `pnpm/action-setup@v4` without `version`, and `package.json` has no `packageManager` field, so the
-  action fails with "No pnpm version is specified". Fix by adding `"packageManager": "pnpm@11.9.0"` to
-  `package.json` and dropping `with.version` from both workflows (setting both makes the action
-  error), or by adding `version: 11.9.0` to `release.yml`.
 - **Stale `cargo run --bin build` advice.** `e2e/AGENTS.md` (the `dev --setup-worktree` instruction)
   and user-facing strings in `build.rs` name `cargo run --bin build -- ...`, which does not work
   because no root `Cargo.toml` exists; the tool is built with `rustc build.rs -o build.exe`.

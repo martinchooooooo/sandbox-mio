@@ -28,7 +28,7 @@ enum Cli<'a> {
     CiChecks,
     CiE2eLight,
     CiDiagnostics,
-    Package,
+    Package { prebuilt_frontend: bool },
 }
 
 fn parse<'a>(args: &[&'a str]) -> Option<Cli<'a>> {
@@ -48,7 +48,8 @@ fn parse<'a>(args: &[&'a str]) -> Option<Cli<'a>> {
         ["ci", "checks"] => Cli::CiChecks,
         ["ci", "e2e-light"] => Cli::CiE2eLight,
         ["ci", "diagnostics"] => Cli::CiDiagnostics,
-        ["package"] => Cli::Package,
+        ["package"] => Cli::Package { prebuilt_frontend: false },
+        ["package", "--prebuilt-frontend"] => Cli::Package { prebuilt_frontend: true },
         _ => return None,
     })
 }
@@ -82,7 +83,9 @@ const USAGE: &[&str] = &[
     "                     - collect the light run's failure log, page dumps and mio.log files",
     "                       into e2e-diagnostics/ (CI uploads it when e2e-light fails)",
     "  cargo xtask package",
-    "                     - stage bundled binaries and build the release NSIS installer",
+    "                     - stage bundled binaries and build the release installer for this host",
+    "  cargo xtask package --prebuilt-frontend",
+    "                     - the same, embedding the `pnpm build` output already in build/",
     "  cargo xtask docs   - check docs/ against the documentation rules in xtask/src/docs_check.rs",
     "  cargo xtask docs --fix",
     "                     - regenerate every docs/ index.md from frontmatter, then check",
@@ -127,6 +130,6 @@ fn main() {
         Cli::CiChecks => ci::ci_checks(),
         Cli::CiE2eLight => ci::ci_e2e_light(),
         Cli::CiDiagnostics => ci::collect_e2e_diagnostics(),
-        Cli::Package => package::package(),
+        Cli::Package { prebuilt_frontend } => package::package(prebuilt_frontend),
     }
 }
