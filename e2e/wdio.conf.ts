@@ -155,6 +155,7 @@ let exit = false;
 
 const IS_WINDOWS = process.platform === "win32";
 const IS_MACOS = process.platform === "darwin";
+const IS_LINUX = process.platform === "linux";
 const ext = IS_WINDOWS ? ".exe" : "";
 const APP_EXE = path.resolve(__dirname, `../src-tauri/target/debug/sandbox-mio${ext}`);
 // Windows drives WebView2 through msedgedriver directly; Linux goes through tauri-driver, which
@@ -433,6 +434,7 @@ export const config: WebdriverIO.Config = {
   // `execute` fail with "Origin header is not a valid URL", so wait for a loaded app page instead.
   // `getUrl` also answers on a page no script can run in yet, so readiness is checked by script.
   before: async () => {
+    if (IS_LINUX) readRenderedText();
     await waitForAppWebview();
   },
   afterTest(_test, _context, result) {
@@ -545,6 +547,24 @@ async function waitForAppWebview(): Promise<void> {
       return false;
     },
     { timeout: APP_LAUNCH_TIMEOUT_MS, interval: 250, timeoutMsg: "[e2e] no loaded app webview found among the window handles" },
+  );
+}
+
+// WebKitWebDriver counts text sitting directly in an `overflow: hidden` element as hidden, so `getText`
+// returns "" for every `truncate`d label on screen. Linux sessions read the rendered text instead.
+function readRenderedText(): void {
+  browser.overwriteCommand(
+    "getText",
+    async function (this: WebdriverIO.Element, driverText: () => Promise<string>) {
+      // Called for its side effects: it waits for the element and looks a stale one up again.
+      await driverText();
+      return browser.execute(
+        (el: HTMLElement) =>
+          el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.innerText.trim() : "",
+        this as unknown as HTMLElement,
+      );
+    },
+    true,
   );
 }
 

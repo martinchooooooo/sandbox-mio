@@ -175,7 +175,11 @@ describe("Native terminal — attach lifecycle (mock backend)", function () {
     await waitForStatus("attached");
     // Distinct three-digit hex groups, so any reordering or loss changes the sequence.
     const burst = Array.from({ length: 80 }, (_, i) => i.toString(16).padStart(3, "0")).join("");
-    await browser.keys(burst);
+    // Each key is released before the next, as in real typing: `browser.keys` holds them all down, and
+    // WebKitWebDriver drops a press of the key it pressed last.
+    const typing = browser.action("key");
+    for (const key of burst) typing.down(key).up(key);
+    await typing.perform();
     // The renderer wraps long lines onto several rows, so compare with whitespace removed.
     await browser.waitUntil(async () => (await screenText()).replace(/\s+/g, "").includes(burst), {
       timeout: COMMAND,

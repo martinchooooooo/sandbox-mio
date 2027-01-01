@@ -1,6 +1,7 @@
 import assert from "node:assert";
 
 import ModelsPage from "../../pageobjects/models.page.js";
+import { COMMAND } from "../../../lib/timeouts.js";
 
 // LIGHT spec for models-page-caching (docs/features/models-page-caching/03_e2e.md).
 // MIO_MOCK_BACKEND=1 mocks SandboxBackend/RuntimeManager/SyncEngine only — detect_machine_specs
@@ -105,12 +106,25 @@ describe("Models page caching — MachineSpecsCache (no download)", function () 
     await ModelsPage.goHome();
     await ModelsPage.open();
 
-    await ModelsPage.redetect();
+    // Recorded in the page: on Linux and macOS the re-probe can finish before a WebDriver read arrives.
     const btn = await ModelsPage.redetectButton;
-    assert.strictEqual(
-      await btn.getAttribute("aria-busy"),
-      "true",
-      "redetect button did not enter a busy state while the forced re-probe is in flight",
+    await browser.execute((el) => {
+      const seen: (string | null)[] = [];
+      // @ts-expect-error test-only probe.
+      window.__redetectBusy = seen;
+      new MutationObserver(() => seen.push(el.getAttribute("aria-busy"))).observe(el, {
+        attributeFilter: ["aria-busy"],
+      });
+    }, btn);
+
+    await ModelsPage.redetect();
+    await browser.waitUntil(
+      // @ts-expect-error test-only probe set above.
+      () => browser.execute(() => (window.__redetectBusy as string[]).includes("true")),
+      {
+        timeout: COMMAND,
+        timeoutMsg: "redetect button did not enter a busy state while the forced re-probe is in flight",
+      },
     );
 
     await browser.waitUntil(async () => (await btn.getAttribute("aria-busy")) !== "true", {
