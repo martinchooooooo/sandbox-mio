@@ -64,8 +64,9 @@ The jobs share the local actions in `.github/actions/` (`setup-build-env` for th
 Linux apt packages, `e2e` for running a tier and the failure diagnostics), so a tool version or a CI step changes in one place.
 `.github/workflows/release.yml` builds the frontend once on Linux when a `v*` tag is pushed, runs
 `cargo xtask package --prebuilt-frontend` on Windows and macOS, and publishes both
-installers to a GitHub Release (`README.md`, Releasing). It also runs the `standard` tier, but not the `light` tier or the
-static checks and unit tests, so tag a commit whose `ci` run on `main` passed.
+installers to a GitHub Release (`README.md`, Releasing). Nothing is published unless the `standard` tier passes too; "Re-run
+failed jobs" recovers from a runner freeze or a flaky failure and reuses the finished installers. The workflow does not run
+the `light` tier, the static checks or the unit tests, so tag a commit whose `ci` run on `main` passed.
 
 A feature is typically developed in its own git worktree, driven almost entirely by
 `cargo xtask e2e light` — many worktrees can run the `light` tier concurrently, each isolated by a

@@ -34,3 +34,5 @@ runs:
         path: e2e-diagnostics/
         if-no-files-found: ignore
         retention-days: 14
+        # A "Re-run failed jobs" that fails again replaces the artifact of the earlier attempt.
+        overwrite: true

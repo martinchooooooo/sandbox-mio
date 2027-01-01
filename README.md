@@ -88,10 +88,10 @@ uses an installed Podman when it finds one and the bundled one otherwise.
 ### Releasing
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds the Windows (x64) and macOS
-(Apple Silicon) installers and publishes them to a GitHub Release once both builds succeed. The frontend is
-built once, on Linux, and both builds embed it (`cargo xtask package --prebuilt-frontend`). The workflow also runs
-the `standard` e2e tier on Windows, without `github-placeholder-swap.spec.ts`, which needs a GitHub token. The
-`light` tier and the unit tests run in `ci` only, so tag a commit whose `ci` run on `main` passed.
+(Apple Silicon) installers, runs the `standard` e2e tier on Windows, and publishes the installers to a GitHub
+Release once both builds and the tier succeed. The frontend is built once, on Linux, and both builds embed it
+(`cargo xtask package --prebuilt-frontend`). The tier skips `github-placeholder-swap.spec.ts`, which needs a
+GitHub token. The `light` tier and the unit tests run in `ci` only, so tag a commit whose `ci` run on `main` passed.
 
 1. Bump the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, run
    `cargo check` in `src-tauri/` to update `Cargo.lock`, and commit.
@@ -99,8 +99,10 @@ the `standard` e2e tier on Windows, without `github-placeholder-swap.spec.ts`, w
    `git tag v0.6.0 && git push origin v0.6.0`
 
 The workflow fails straight away when the tag and the version in `src-tauri/tauri.conf.json` differ. A
-version with a suffix, such as `v0.6.0-rc.1`, is published as a pre-release. When a runner fails, use "Re-run
-failed jobs" on the run. Dispatching the workflow by hand is a dry run: it keeps the installers as
+version with a suffix, such as `v0.6.0-rc.1`, is published as a pre-release. When a runner fails or freezes, or
+the tier fails on a flaky spec, use "Re-run failed jobs" on the run: it repeats only what failed, then publishes
+the installers already built. A hosted runner occasionally freezes while it uses WSL2, and the e2e job then ends
+only at its 60-minute limit, without a log. Dispatching the workflow by hand is a dry run: it keeps the installers as
 workflow artifacts and publishes nothing.
 
 The Windows installer has no Authenticode signature, so SmartScreen warns about it. The macOS app is

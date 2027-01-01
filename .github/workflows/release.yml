@@ -1,9 +1,9 @@
 name: release
 
 # Pushing a `v*` tag (e.g. `v0.5.0`) builds the Windows and macOS installers with `cargo xtask package` and
-# publishes them to a GitHub Release. Nothing is published unless both builds succeed; when a runner fails,
-# "Re-run failed jobs" resumes with the finished build's artifact.
-# The standard e2e tier runs beside the builds. The light tier and the unit tests run in ci.yml, on `main`.
+# publishes them to a GitHub Release. The standard e2e tier runs beside the builds, and nothing is published
+# unless it and both builds succeed. After a runner freeze or a flaky failure, "Re-run failed jobs" resumes with
+# the artifacts of the finished builds. The light tier and the unit tests run in ci.yml, on `main`.
 # A manual dispatch is a dry run: the installers are kept as workflow artifacts and no release is made.
 on:
   push:
@@ -111,7 +111,7 @@ jobs:
     needs: frontend
     runs-on: windows-latest
     # WSL2 occasionally freezes a hosted runner (https://github.com/actions/runner-images/issues/14938). Step
-    # timeouts then never fire and the log is lost, so only this limit ends the job; re-run it when that happens.
+    # timeouts then never fire and the log is lost, so only this limit ends the job; "Re-run failed jobs" recovers.
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -129,7 +129,8 @@ jobs:
 
   publish:
     name: Publish the GitHub Release
-    needs: build
+    needs: [build, e2e-standard]
+    # No status function here: the implied `success()` is what makes a failed, cancelled or skipped job block this.
     # Not `ref_type == 'tag'`: a manual dispatch can target a tag too, and must stay a dry run.
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
