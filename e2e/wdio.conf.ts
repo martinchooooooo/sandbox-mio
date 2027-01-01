@@ -239,7 +239,9 @@ export const config: WebdriverIO.Config = {
           // msedgedriver starts a BiDi session, which WebdriverIO asks for by default, by navigating the page to
           // `about:blank`. That can replace the app's only navigation; a classic session start never navigates.
           "wdio:enforceWebDriverClassic": true,
-        } as WebdriverIO.Capabilities)
+          // The driver's default of 30 s is too short for a script that awaits a slow command, such as a sandbox start.
+          timeouts: { script: 60000 },
+        } as unknown as WebdriverIO.Capabilities)
       : ({
           maxInstances: 1,
           // tauri-driver translates this into WebKitWebDriver's own launch options; tauri-webdriver
@@ -530,13 +532,13 @@ const stripAnsi = (s: string) => s.replace(/\x1B\[[0-9;]*[A-Za-z]/g, "");
 // is the slowest.
 const APP_LAUNCH_TIMEOUT_MS = 30000;
 
-// Resolves once a window handle is a loaded app page, leaving the session pinned to it rather than to a pane's
-// overlay webview (docs/features/consolidate-app-container/02_dev.md).
-// A page counts as loaded once a script runs in it, the Tauri bridge exists and the app has rendered
-// into the SvelteKit root (`:not(script)` skips the bootstrap script that sits there until mount).
+// Pins the session to the app page rather than to a pane's overlay webview. A page counts as loaded once a script
+// runs in it, the Tauri bridge exists and the app has rendered into the SvelteKit root (`:not(script)` skips the
+// bootstrap script that sits there until mount).
 async function waitForAppWebview(): Promise<void> {
-  // Guards the capability above: with BiDi back on, blank windows would return only as a rare flake.
-  if (IS_WINDOWS && browser.isBidi) {
+  // Guards the capability above: with BiDi back on, blank windows would return only as a rare flake. Not
+  // `browser.isBidi`, which is false when the driver started a BiDi session but its socket did not connect.
+  if (IS_WINDOWS && "webSocketUrl" in browser.capabilities) {
     throw new Error("[e2e] the session uses WebDriver BiDi, whose start can leave the app window on about:blank (e2e/AGENTS.md, Common Gotchas)");
   }
   let seen: string[] = [];
@@ -564,7 +566,7 @@ async function waitForAppWebview(): Promise<void> {
     );
   } catch (e) {
     throw new Error(
-      `[e2e] the app window did not load within ${APP_LAUNCH_TIMEOUT_MS / 1000} s; open windows: ${seen.join(", ") || "none"}`,
+      `[e2e] the app window did not load within ${APP_LAUNCH_TIMEOUT_MS / 1000} s; open windows: ${seen.join(", ") || "none"}; ${(e as Error).message}`,
       { cause: e },
     );
   }
