@@ -72,12 +72,12 @@ This document is an interim task list, compiled on 2026-11-23 at commit `2e0e665
 
 ### T7. Light e2e app instances sometimes never load the UI
 
-- [ ] Resolved
-- **Problem:** in a full `cargo xtask e2e light` run on Windows, some app windows are left on `about:blank` although `mio.log` shows a normal startup. The recorded cause (`e2e/AGENTS.md`, Common Gotchas) is msedgedriver: its session start sends its own `about:blank` navigation, which sometimes lands after the app's first navigation and replaces it. `waitForAppWebview` in `e2e/wdio.conf.ts` works around it by navigating a window still blank after a short grace to the app, so the spec passes; the race itself remains. Commit 4738270 saw it on about one launch in three; on hosted runners the recovery fired once in about 168 launches (six full runs). Whether the WebView2 user-data folder that every instance shares beside `src-tauri/target/debug/sandbox-mio.exe` plays any part is untested.
-- **Source:** "Some e2e app launches never load the UI" in `docs/features/techdebt-sweep/04_improvements.md`; "Light spec `activity-center-ui` fails on a clean checkout" in `docs/features/manage-dashboard-redesign/04_improvements.md`.
-- **CI:** the Windows `e2e-light` job fails the run like the other platforms, since three full runs in a row passed with the workaround in place. Each recovery prints "app window left on about:blank by the driver's session start" in the job log.
-- **Fix shape:** stop the driver's navigation from racing the app's, so the workaround can go. To rule the shared folder in or out, give each session its own WebView2 user-data folder (for example through `WEBVIEW2_USER_DATA_FOLDER` set per session in `beforeSession`, `e2e/wdio.conf.ts`) and compare how often the recovery fires.
-- **Done when:** the driver's navigation can no longer replace the app's, the recovery code in `waitForAppWebview` is removed, and three consecutive full Windows light runs pass without it.
+- [x] Resolved
+- **Problem:** in e2e runs on Windows, some app windows stayed on `about:blank` for good although `mio.log` showed a normal startup. The harness worked around it by navigating such a window to the app again.
+- **Source:** "Some e2e app launches never load the UI" in `docs/features/techdebt-sweep/04_improvements.md` and "Light spec `activity-center-ui` fails on a clean checkout" in `docs/features/manage-dashboard-redesign/04_improvements.md`, both deleted with the fix.
+- **Cause:** WebdriverIO 9 asks for a WebDriver BiDi session by default, and msedgedriver starts one by navigating the page it attached to to `about:blank` (`InitSessionHelper` in ChromeDriver's `session_commands.cc`, only when `webSocketUrl` is set). When the app's first navigation had already started, the driver's replaced it, and the app never navigates again.
+- **Ruled out:** a shared WebView2 user-data folder. msedgedriver gives each session its own temporary folder, and the blank windows occur with it.
+- **Resolution:** the Windows capabilities in `e2e/wdio.conf.ts` set `wdio:enforceWebDriverClassic`, as Linux and macOS sessions already were classic. A classic session start sends no navigation, so the order of the driver attaching and the app navigating no longer matters. The recovery code is gone; `waitForAppWebview` fails the spec when the session is a BiDi one or the window does not load.
 
 ### T8. The light tier writes the real `~/.ssh` and runs real `ssh-keygen` — Decision needed
 

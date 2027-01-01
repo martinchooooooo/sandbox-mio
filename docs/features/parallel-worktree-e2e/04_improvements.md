@@ -98,8 +98,7 @@ workflow's minimum scope.
   files exist without checking versions. Making `fetch_*` compare `.staged-versions.json` to the
   pinned constants would make any cache safe.
 - **More CI signal.** Add `pnpm --filter e2e typecheck` to the `checks` job, a `git diff --exit-code`
-  step for tool-regenerated tracked files, and a desktop screenshot on `e2e-light` failure to
-  diagnose `about:blank` launches (backlog T7).
+  step for tool-regenerated tracked files, and a desktop screenshot on `e2e-light` failure.
 - **`standard` at merge.** The `e2e-standard` job in `.github/workflows/release.yml` runs the `standard` tier on a
   hosted Windows runner for each release; no self-hosted runner is needed. The AGENTS.md cadence ("at merge, or daily")
   is still met by hand: four passing runs took 27 to 38 minutes each, against 11 to 14 for a whole `ci` run.
