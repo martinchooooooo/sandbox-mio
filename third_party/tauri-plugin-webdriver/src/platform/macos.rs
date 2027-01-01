@@ -1017,7 +1017,7 @@ impl<R: Runtime + 'static> PlatformExecutor for MacOSExecutor<R> {
         let event_name = match event_type {
             PointerEventType::Down => "mousedown",
             PointerEventType::Up => "mouseup",
-            PointerEventType::Move => return self.move_mouse(x, y),
+            PointerEventType::Move => return self.move_mouse(x, y).await,
         };
 
         let buttons = if matches!(event_type, PointerEventType::Down) {
@@ -1316,11 +1316,13 @@ impl<R: Runtime + 'static> MacOSExecutor<R> {
     /// Hands the webview a native mouse move to `x`, `y` (viewport coordinates): a scripted `mousemove`
     /// never sets `:hover`. Sent as a drag, which the page sees as a plain `mousemove`, because on macOS 26
     /// WKWebView ignores a `mouseMoved:` message.
-    fn move_mouse(&self, x: i32, y: i32) -> Result<(), WebDriverErrorResponse> {
+    async fn move_mouse(&self, x: i32, y: i32) -> Result<(), WebDriverErrorResponse> {
+        let (tx, rx) = oneshot::channel();
         self.webview
             .with_webview(move |webview| unsafe {
                 let wk_webview: &WKWebView = &*webview.inner().cast();
                 let Some(window) = wk_webview.window() else {
+                    let _ = tx.send(Err("pointer move: the webview has no window"));
                     return;
                 };
                 // The view is flipped like the viewport, which starts below the part the title bar covers.
@@ -1338,11 +1340,18 @@ impl<R: Runtime + 'static> MacOSExecutor<R> {
                     0,
                     0.0,
                 );
-                if let Some(event) = event {
-                    wk_webview.mouseDragged(&event);
-                }
+                let _ = tx.send(match event {
+                    Some(event) => {
+                        wk_webview.mouseDragged(&event);
+                        Ok(())
+                    }
+                    None => Err("pointer move: AppKit created no mouse event"),
+                });
             })
-            .map_err(|e| WebDriverErrorResponse::unknown_error(&e.to_string()))
+            .map_err(|e| WebDriverErrorResponse::unknown_error(&e.to_string()))?;
+        rx.await
+            .unwrap_or(Err("pointer move: the webview closed"))
+            .map_err(WebDriverErrorResponse::unknown_error)
     }
 
     async fn dispatch_regular_key(

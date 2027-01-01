@@ -10,7 +10,11 @@ their whole window. The app builds a bare `Window` and hosts its UI in child web
 (`create_main_window`, `Window::add_child`), so upstream finds no window and every session fails with
 `no such window`.
 
-## Changes (macOS only; Linux and Windows code paths are untouched)
+## Changes
+
+The plugin is used only on macOS. The changes to the shared request handlers (`handlers/actions.rs`,
+`handlers/script.rs`, `response.rs`, `webdriver/element.rs`) still compile into every platform; the rest is
+macOS-only code or gated to macOS.
 
 - `src/server/mod.rs`: handles come from `AppHandle::webviews()`, sorted, and a `close_window` helper
   closes a webview. Non-macOS builds keep the original `webview_windows()` code.
@@ -20,8 +24,9 @@ their whole window. The app builds a bare `Window` and hosts its UI in child web
 - `src/platform/macos.rs`: `execute/sync` and `execute/async` run through `callAsyncJavaScript`, which waits
   for a returned promise as WebDriver requires. Upstream's `evaluateJavaScript` fails every such script with
   `JavaScript execution returned a result of an unsupported type`.
-- `src/platform/macos.rs`, `src/server/handlers/script.rs`: a script may return elements. They become element
-  references registered with the session, as WebdriverIO's `parentElement()` needs.
+- `src/platform/macos.rs`, `src/server/handlers/script.rs`, `src/webdriver/element.rs`: a script may return an
+  element or a list of them, which become element references registered with the session, as WebdriverIO's
+  `parentElement()` needs. Elements nested in a plain object are not converted.
 - `src/platform/macos.rs`, `src/server/response.rs`: a failed script reports its own exception text, and a stale
   element gets the `stale element reference` code, on which WebdriverIO looks the element up again. Upstream
   reports both as `A JavaScript exception occurred`.
