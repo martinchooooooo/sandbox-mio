@@ -409,6 +409,18 @@ export const config: WebdriverIO.Config = {
           "resolution. Stage the llama.cpp Vulkan release there per docs/features/local-llm/03_e2e.md.",
       );
     }
+    // tauri-build 2.6 copies the Podman client and the Mutagen sidecar to the wrong directory under Cargo 1.101's
+    // build layout. Without them the app opens on "Podman machine is not running" and cannot sync.
+    if (IS_WINDOWS) {
+      const binaries = path.resolve(__dirname, "../src-tauri/binaries");
+      const debugDir = path.dirname(APP_EXE);
+      const sidecar = path.join(binaries, `mutagen-${process.arch === "arm64" ? "aarch64" : "x86_64"}-pc-windows-msvc.exe`);
+      if (fs.existsSync(path.join(binaries, "podman", "podman.exe"))) {
+        fs.mkdirSync(path.join(debugDir, "podman"), { recursive: true });
+        stageTreeIfMissing(path.join(binaries, "podman"), path.join(debugDir, "podman"));
+      }
+      if (fs.existsSync(sidecar)) stageIfMissing(sidecar, path.join(debugDir, "mutagen.exe"));
+    }
   },
   beforeSession: async (sessionConfig, _capabilities, specs) => {
     // Decided from the resolved spec paths, not IS_LIGHT_RUN's CLI-flag approximation: this hook
