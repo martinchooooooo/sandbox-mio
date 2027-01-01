@@ -516,8 +516,8 @@ const APP_BLANK_GRACE_MS = 3000;
 // A page counts as loaded once a script runs in it, the Tauri bridge exists and the app has rendered
 // into the SvelteKit root (`:not(script)` skips the bootstrap script that sits there until mount).
 // msedgedriver's session start navigates the page it attaches to to `about:blank`, racing the app's
-// own first navigation. When the driver's lands second (about one launch in three) the app never
-// navigates again, so the lone blank window is sent to the app once.
+// own first navigation. When the driver's lands second (one launch in three when first measured, rarely
+// on hosted runners) the app never navigates again, so the lone blank window is sent to the app once.
 async function waitForAppWebview(): Promise<void> {
   const start = Date.now();
   let renavigated = false;
@@ -555,13 +555,10 @@ async function waitForAppWebview(): Promise<void> {
 function readRenderedText(): void {
   browser.overwriteCommand(
     "getText",
-    async function (this: WebdriverIO.Element, driverText: () => Promise<string>) {
-      // Called for its side effects: it waits for the element and looks a stale one up again.
-      await driverText();
-      return browser.execute(
-        (el: HTMLElement) =>
-          el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.innerText.trim() : "",
-        this as unknown as HTMLElement,
+    async function (this: WebdriverIO.Element) {
+      // The element's own `execute` waits for it and looks a stale one up again; `browser.execute` does neither.
+      return this.execute((el: HTMLElement) =>
+        el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.innerText.trim() : "",
       );
     },
     true,

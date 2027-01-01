@@ -4,8 +4,9 @@ import ModelsPage from "../../pageobjects/models.page.js";
 import { COMMAND } from "../../../lib/timeouts.js";
 
 // LIGHT spec for models-page-caching (docs/features/models-page-caching/03_e2e.md).
-// MIO_MOCK_BACKEND=1 mocks SandboxBackend/RuntimeManager/SyncEngine only — detect_machine_specs
-// still runs the real PowerShell/winget probe. No podman machine, no MIO_TEST_MODEL.
+// MIO_MOCK_BACKEND=1 mocks SandboxBackend/RuntimeManager/SyncEngine only — detect_machine_specs still
+// runs the real probe: PowerShell/winget on Windows, only the CPU and memory reads on Linux and macOS.
+// No podman machine, no MIO_TEST_MODEL.
 
 type MachineSpecs = {
   cpuCores: number;
